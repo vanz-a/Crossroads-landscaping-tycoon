@@ -18,7 +18,7 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
 </head>
 <body>
   <main class="wrap">
-    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.3 · Build your landscaping company</p></div></div><div class="money" aria-live="polite">💵 $<span id="money">0</span></div></header>
+    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.3.1 · Build your landscaping company</p></div></div><div class="money" aria-live="polite">💵 $<span id="money">0</span></div></header>
     <div class="layout">
       <section class="game" aria-label="Game area">
         <div class="canvasbox"><canvas id="game" width="800" height="480" aria-label="Top-down lawn. Move with WASD or arrow keys and hold Space to mow."></canvas>
@@ -62,7 +62,22 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
     // job marker
     ctx.fillStyle='#fff4c2';ctx.beginPath();ctx.arc(121,398,13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#32482c';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('▶',121,403);
   }
-  function updateHUD(){document.getElementById('companyStats').textContent='Level '+level()+' · XP '+biz.xp+' · Reputation '+biz.jobs+' · Customers '+(biz.jobs+biz.contracts)+' · Workers '+biz.workers+' · '+(biz.hq?'Commercial depot':'Home garage')+' · Used pickup';document.getElementById('seasonInfo').textContent=season()+' · Day '+(biz.day+1)+' · '+(season()==='Winter'?'Dormant lawn cleanup':season()==='Autumn'?'Leaf season':'Growing season');document.getElementById('incomeNote').textContent='Automated income: const cut=state.grass.filter(g=>g.cut).length,pct=Math.floor(cut/state.grass.length*100);progressEl.style.width=pct+'%';percentEl.textContent=pct+'%';moneyEl.textContent=state.money;document.getElementById('speedLabel').textContent=state.speedBought?'1.4×':'1×';document.getElementById('widthLabel').textContent=state.wideBought?'2×':'1×';document.getElementById('speedBuy').disabled=state.speedBought||state.money<80||!state.done;document.getElementById('widthBuy').disabled=state.wideBought||state.money<100||!state.done;document.getElementById('speedBuy').textContent=state.speedBought?'Owned':'$80';document.getElementById('widthBuy').textContent=state.wideBought?'Owned':'$100';if(state.active){timerEl.textContent=`${Math.floor(state.time/60)}:${String(Math.ceil(state.time%60)).padStart(2,'0')}`}else if(state.done)timerEl.textContent='Done!';else if(state.failed)timerEl.textContent='0:00'}
+  function updateHUD(){
+  const el=id=>document.getElementById(id);
+  el('companyStats').textContent='Level '+level()+' · XP '+biz.xp+' · Reputation '+biz.jobs+' · Customers '+(biz.jobs+biz.contracts)+' · Workers '+biz.workers+' · '+(biz.hq?'Commercial depot':'Home garage')+' · Used pickup';
+  el('seasonInfo').textContent=season()+' · Day '+(biz.day+1);
+  el('incomeNote').textContent='Automated income: $'+income()+' / 15 sec · Contracts: '+biz.contracts;
+  el('hire').disabled=state.money<350||biz.workers>=(biz.hq?12:3);
+  el('contract').disabled=state.money<250||level()<3;
+  el('expand').disabled=state.money<1500||biz.hq>0;
+  el('jobName').textContent=names[biz.jobs%names.length];el('jobDesc').textContent=season()==='Winter'?'Clear dormant turf':season()==='Autumn'?'Clear autumn lawn':'Mow the front lawn';el('payout').textContent='$'+payout();
+  const cut=state.grass.filter(g=>g.cut).length,pct=Math.floor(cut/state.grass.length*100);
+  progressEl.style.width=pct+'%';percentEl.textContent=pct+'%';moneyEl.textContent=state.money;
+  el('speedLabel').textContent=state.speedBought?'1.4×':'1×';el('widthLabel').textContent=state.wideBought?'2×':'1×';
+  el('speedBuy').disabled=state.speedBought||state.money<80;el('widthBuy').disabled=state.wideBought||state.money<100;
+  el('speedBuy').textContent=state.speedBought?'Owned':'$80';el('widthBuy').textContent=state.wideBought?'Owned':'$100';
+  timerEl.textContent=state.done?'Done!':state.failed?'0:00':Math.floor(Math.ceil(state.time)/60)+':'+String(Math.ceil(state.time)%60).padStart(2,'0');
+  }
   function openModal(title,text,button){modalTitle.textContent=title;modalText.innerHTML=text;startBtn.textContent=button;overlay.hidden=false}
   function begin(){if(state.done){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.done=false;state.failed=false;persist();shopNote.textContent='New job ready! Upgrades carry over.'}else if(state.failed){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.failed=false}state.active=true;overlay.hidden=true;state.last=performance.now();updateHUD()}
   startBtn.addEventListener('click',begin);
@@ -117,8 +132,114 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
   document.querySelector('.touch').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   window.addEventListener('blur',()=>{resetJoy();resetMow()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetJoy();resetMow();state.keys={}}});
+  function tick(now){const dt=Math.min(.05,(now-state.last)/1000||0);state.last=now;passiveClock+=Math.max(0,dt);if(passiveClock>=15){passiveClock-=15;state.money+=income();persist()}if(state.active){let dx=0,dy=0;if(state.keys.w||state.keys.ArrowUp||state.touch.up)dy--;if(state.keys.s||state.keys.ArrowDown||state.touch.down)dy++;if(state.keys.a||state.keys.ArrowLeft||state.touch.left)dx--;if(state.keys.d||state.keys.ArrowRight||state.touch.right)dx++;dx+=joy.x;dy+=joy.y;if(dx||dy){const n=Math.max(1,Math.hypot(dx,dy));dx/=n;dy/=n;state.player.x+=dx*state.speed*60*dt;state.player.y+=dy*state.speed*60*dt;state.player.dir=Math.atan2(dy,dx)}state.player.x=Math.max(lawn.x+2,Math.min(lawn.x+lawn.w-2,state.player.x));state.player.y=Math.max(lawn.y+2,Math.min(lawn.y+lawn.h-2,state.player.y));if(isMowing()){const radius=state.wide?30:18;for(const g of state.grass){if(g.cut)continue;const gx=g.x+cell/2,gy=g.y+cell/2;if(Math.hypot(gx-state.player.x,gy-state.player.y)<radius+cell*.55)g.cut=true}}
+      state.time-=dt;if(state.grass.every(g=>g.cut)){state.active=false;state.done=true;const earned=payout();state.money+=earned;biz.jobs++;biz.xp+=35;biz.day++;persist();shopNote.textContent='Job complete! Spend your earnings on an upgrade.';openModal('Job complete!','Beautiful work. You earned <b>,'Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
+  document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
+  document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;state.wide=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
+  updateHUD();draw();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
++payout();const cut=state.grass.filter(g=>g.cut).length,pct=Math.floor(cut/state.grass.length*100);progressEl.style.width=pct+'%';percentEl.textContent=pct+'%';moneyEl.textContent=state.money;document.getElementById('speedLabel').textContent=state.speedBought?'1.4×':'1×';document.getElementById('widthLabel').textContent=state.wideBought?'2×':'1×';document.getElementById('speedBuy').disabled=state.speedBought||state.money<80||!state.done;document.getElementById('widthBuy').disabled=state.wideBought||state.money<100||!state.done;document.getElementById('speedBuy').textContent=state.speedBought?'Owned':'$80';document.getElementById('widthBuy').textContent=state.wideBought?'Owned':'$100';if(state.active){timerEl.textContent=`${Math.floor(state.time/60)}:${String(Math.ceil(state.time%60)).padStart(2,'0')}`}else if(state.done)timerEl.textContent='Done!';else if(state.failed)timerEl.textContent='0:00'}
+  function openModal(title,text,button){modalTitle.textContent=title;modalText.innerHTML=text;startBtn.textContent=button;overlay.hidden=false}
+  function begin(){if(state.done){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.done=false;state.failed=false;state.money+=120;persist();shopNote.textContent='New job ready! Upgrades carry over.'}else if(state.failed){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.failed=false}state.active=true;overlay.hidden=true;state.last=performance.now();updateHUD()}
+  startBtn.addEventListener('click',begin);
+  function isMowing(){return state.mowHeld||state.keys.Space||state.keys[' ']||state.touch.mow}
+  function onKey(e,down){const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();state.keys[k]=down;if(down&&k==='Enter'&&!state.active)begin()}
+  window.addEventListener('keydown',e=>onKey(e,true));window.addEventListener('keyup',e=>onKey(e,false));window.addEventListener('blur',()=>{state.keys={};state.touch={};state.mowHeld=false});
+  const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+  let joyId=null,mowId=null;const joy={x:0,y:0};
+  function moveJoy(e){const r=joystick.getBoundingClientRect(),limit=(r.width-46)/2;let x=(e.clientX-r.left-r.width/2)/limit,y=(e.clientY-r.top-r.height/2)/limit;const mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag}stick.style.transform='translate('+x*limit+'px,'+y*limit+'px)';const m=Math.min(1,mag),gain=m<.12?0:(m-.12)/.88;joy.x=m?x*gain/m:0;joy.y=m?y*gain/m:0}
+  function resetJoy(){joyId=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
+  joystick.addEventListener('pointerdown',e=>{e.preventDefault();if(joyId!==null)return;joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);moveJoy(e)});
+  joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e)}});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(ev,e=>{if(e.pointerId===joyId)resetJoy()});
+  const mow=document.getElementById('touchMow');
+  function resetMow(){mowId=null;state.touch.mow=false;mow.classList.remove('active')}
+  mow.addEventListener('pointerdown',e=>{e.preventDefault();if(mowId!==null)return;mowId=e.pointerId;mow.setPointerCapture(e.pointerId);state.touch.mow=true;mow.classList.add('active')});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])mow.addEventListener(ev,e=>{if(e.pointerId===mowId)resetMow()});
+  document.querySelector('.touch').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  window.addEventListener('blur',()=>{resetJoy();resetMow()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){resetJoy();resetMow();state.keys={}}});
   function tick(now){const dt=Math.min(.05,(now-state.last)/1000||0);state.last=now;if(state.active){let dx=0,dy=0;if(state.keys.w||state.keys.ArrowUp||state.touch.up)dy--;if(state.keys.s||state.keys.ArrowDown||state.touch.down)dy++;if(state.keys.a||state.keys.ArrowLeft||state.touch.left)dx--;if(state.keys.d||state.keys.ArrowRight||state.touch.right)dx++;dx+=joy.x;dy+=joy.y;if(dx||dy){const n=Math.max(1,Math.hypot(dx,dy));dx/=n;dy/=n;state.player.x+=dx*state.speed*60*dt;state.player.y+=dy*state.speed*60*dt;state.player.dir=Math.atan2(dy,dx)}state.player.x=Math.max(lawn.x+2,Math.min(lawn.x+lawn.w-2,state.player.x));state.player.y=Math.max(lawn.y+2,Math.min(lawn.y+lawn.h-2,state.player.y));if(isMowing()){const radius=state.wide?30:18;for(const g of state.grass){if(g.cut)continue;const gx=g.x+cell/2,gy=g.y+cell/2;if(Math.hypot(gx-state.player.x,gy-state.player.y)<radius+cell*.55)g.cut=true}}
       state.time-=dt;if(state.grass.every(g=>g.cut)){state.active=false;state.done=true;state.money+=120;persist();shopNote.textContent='Job complete! Spend your earnings on an upgrade.';openModal('Job complete!','Beautiful work. You earned <b>$120</b>! Buy an upgrade, then take another pass at the yard.','Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
+  document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
+  document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
+  updateHUD();draw();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
++earned+'</b>! Your company gained 35 XP. Upgrade or start another job.','Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
+  document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
+  document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
+  updateHUD();draw();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
++income()+' / 15 sec · Contracts: '+biz.contracts;document.getElementById('hire').disabled=state.money<350||biz.workers>= (biz.hq?12:3);document.getElementById('contract').disabled=state.money<250||level()<3;document.getElementById('expand').disabled=state.money<1500||biz.hq>0;document.getElementById('jobName').textContent=names[biz.jobs%names.length];document.getElementById('jobDesc').textContent=season()==='Winter'?'Clear dormant turf':season()==='Autumn'?'Clear autumn lawn':'Mow the front lawn';document.getElementById('payout').textContent='const cut=state.grass.filter(g=>g.cut).length,pct=Math.floor(cut/state.grass.length*100);progressEl.style.width=pct+'%';percentEl.textContent=pct+'%';moneyEl.textContent=state.money;document.getElementById('speedLabel').textContent=state.speedBought?'1.4×':'1×';document.getElementById('widthLabel').textContent=state.wideBought?'2×':'1×';document.getElementById('speedBuy').disabled=state.speedBought||state.money<80||!state.done;document.getElementById('widthBuy').disabled=state.wideBought||state.money<100||!state.done;document.getElementById('speedBuy').textContent=state.speedBought?'Owned':'$80';document.getElementById('widthBuy').textContent=state.wideBought?'Owned':'$100';if(state.active){timerEl.textContent=`${Math.floor(state.time/60)}:${String(Math.ceil(state.time%60)).padStart(2,'0')}`}else if(state.done)timerEl.textContent='Done!';else if(state.failed)timerEl.textContent='0:00'}
+  function openModal(title,text,button){modalTitle.textContent=title;modalText.innerHTML=text;startBtn.textContent=button;overlay.hidden=false}
+  function begin(){if(state.done){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.done=false;state.failed=false;state.money+=120;persist();shopNote.textContent='New job ready! Upgrades carry over.'}else if(state.failed){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.failed=false}state.active=true;overlay.hidden=true;state.last=performance.now();updateHUD()}
+  startBtn.addEventListener('click',begin);
+  function isMowing(){return state.mowHeld||state.keys.Space||state.keys[' ']||state.touch.mow}
+  function onKey(e,down){const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();state.keys[k]=down;if(down&&k==='Enter'&&!state.active)begin()}
+  window.addEventListener('keydown',e=>onKey(e,true));window.addEventListener('keyup',e=>onKey(e,false));window.addEventListener('blur',()=>{state.keys={};state.touch={};state.mowHeld=false});
+  const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+  let joyId=null,mowId=null;const joy={x:0,y:0};
+  function moveJoy(e){const r=joystick.getBoundingClientRect(),limit=(r.width-46)/2;let x=(e.clientX-r.left-r.width/2)/limit,y=(e.clientY-r.top-r.height/2)/limit;const mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag}stick.style.transform='translate('+x*limit+'px,'+y*limit+'px)';const m=Math.min(1,mag),gain=m<.12?0:(m-.12)/.88;joy.x=m?x*gain/m:0;joy.y=m?y*gain/m:0}
+  function resetJoy(){joyId=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
+  joystick.addEventListener('pointerdown',e=>{e.preventDefault();if(joyId!==null)return;joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);moveJoy(e)});
+  joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e)}});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(ev,e=>{if(e.pointerId===joyId)resetJoy()});
+  const mow=document.getElementById('touchMow');
+  function resetMow(){mowId=null;state.touch.mow=false;mow.classList.remove('active')}
+  mow.addEventListener('pointerdown',e=>{e.preventDefault();if(mowId!==null)return;mowId=e.pointerId;mow.setPointerCapture(e.pointerId);state.touch.mow=true;mow.classList.add('active')});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])mow.addEventListener(ev,e=>{if(e.pointerId===mowId)resetMow()});
+  document.querySelector('.touch').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  window.addEventListener('blur',()=>{resetJoy();resetMow()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){resetJoy();resetMow();state.keys={}}});
+  function tick(now){const dt=Math.min(.05,(now-state.last)/1000||0);state.last=now;if(state.active){let dx=0,dy=0;if(state.keys.w||state.keys.ArrowUp||state.touch.up)dy--;if(state.keys.s||state.keys.ArrowDown||state.touch.down)dy++;if(state.keys.a||state.keys.ArrowLeft||state.touch.left)dx--;if(state.keys.d||state.keys.ArrowRight||state.touch.right)dx++;dx+=joy.x;dy+=joy.y;if(dx||dy){const n=Math.max(1,Math.hypot(dx,dy));dx/=n;dy/=n;state.player.x+=dx*state.speed*60*dt;state.player.y+=dy*state.speed*60*dt;state.player.dir=Math.atan2(dy,dx)}state.player.x=Math.max(lawn.x+2,Math.min(lawn.x+lawn.w-2,state.player.x));state.player.y=Math.max(lawn.y+2,Math.min(lawn.y+lawn.h-2,state.player.y));if(isMowing()){const radius=state.wide?30:18;for(const g of state.grass){if(g.cut)continue;const gx=g.x+cell/2,gy=g.y+cell/2;if(Math.hypot(gx-state.player.x,gy-state.player.y)<radius+cell*.55)g.cut=true}}
+      state.time-=dt;if(state.grass.every(g=>g.cut)){state.active=false;state.done=true;state.money+=120;persist();shopNote.textContent='Job complete! Spend your earnings on an upgrade.';openModal('Job complete!','Beautiful work. You earned <b>$120</b>! Buy an upgrade, then take another pass at the yard.','Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
+  document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
+  document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
+  updateHUD();draw();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
++payout();const cut=state.grass.filter(g=>g.cut).length,pct=Math.floor(cut/state.grass.length*100);progressEl.style.width=pct+'%';percentEl.textContent=pct+'%';moneyEl.textContent=state.money;document.getElementById('speedLabel').textContent=state.speedBought?'1.4×':'1×';document.getElementById('widthLabel').textContent=state.wideBought?'2×':'1×';document.getElementById('speedBuy').disabled=state.speedBought||state.money<80||!state.done;document.getElementById('widthBuy').disabled=state.wideBought||state.money<100||!state.done;document.getElementById('speedBuy').textContent=state.speedBought?'Owned':'$80';document.getElementById('widthBuy').textContent=state.wideBought?'Owned':'$100';if(state.active){timerEl.textContent=`${Math.floor(state.time/60)}:${String(Math.ceil(state.time%60)).padStart(2,'0')}`}else if(state.done)timerEl.textContent='Done!';else if(state.failed)timerEl.textContent='0:00'}
+  function openModal(title,text,button){modalTitle.textContent=title;modalText.innerHTML=text;startBtn.textContent=button;overlay.hidden=false}
+  function begin(){if(state.done){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.done=false;state.failed=false;state.money+=120;persist();shopNote.textContent='New job ready! Upgrades carry over.'}else if(state.failed){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.failed=false}state.active=true;overlay.hidden=true;state.last=performance.now();updateHUD()}
+  startBtn.addEventListener('click',begin);
+  function isMowing(){return state.mowHeld||state.keys.Space||state.keys[' ']||state.touch.mow}
+  function onKey(e,down){const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();state.keys[k]=down;if(down&&k==='Enter'&&!state.active)begin()}
+  window.addEventListener('keydown',e=>onKey(e,true));window.addEventListener('keyup',e=>onKey(e,false));window.addEventListener('blur',()=>{state.keys={};state.touch={};state.mowHeld=false});
+  const joystick=document.getElementById('joystick'),stick=document.getElementById('stick');
+  let joyId=null,mowId=null;const joy={x:0,y:0};
+  function moveJoy(e){const r=joystick.getBoundingClientRect(),limit=(r.width-46)/2;let x=(e.clientX-r.left-r.width/2)/limit,y=(e.clientY-r.top-r.height/2)/limit;const mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag}stick.style.transform='translate('+x*limit+'px,'+y*limit+'px)';const m=Math.min(1,mag),gain=m<.12?0:(m-.12)/.88;joy.x=m?x*gain/m:0;joy.y=m?y*gain/m:0}
+  function resetJoy(){joyId=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
+  joystick.addEventListener('pointerdown',e=>{e.preventDefault();if(joyId!==null)return;joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);moveJoy(e)});
+  joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e)}});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(ev,e=>{if(e.pointerId===joyId)resetJoy()});
+  const mow=document.getElementById('touchMow');
+  function resetMow(){mowId=null;state.touch.mow=false;mow.classList.remove('active')}
+  mow.addEventListener('pointerdown',e=>{e.preventDefault();if(mowId!==null)return;mowId=e.pointerId;mow.setPointerCapture(e.pointerId);state.touch.mow=true;mow.classList.add('active')});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])mow.addEventListener(ev,e=>{if(e.pointerId===mowId)resetMow()});
+  document.querySelector('.touch').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+  window.addEventListener('blur',()=>{resetJoy();resetMow()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){resetJoy();resetMow();state.keys={}}});
+  function tick(now){const dt=Math.min(.05,(now-state.last)/1000||0);state.last=now;if(state.active){let dx=0,dy=0;if(state.keys.w||state.keys.ArrowUp||state.touch.up)dy--;if(state.keys.s||state.keys.ArrowDown||state.touch.down)dy++;if(state.keys.a||state.keys.ArrowLeft||state.touch.left)dx--;if(state.keys.d||state.keys.ArrowRight||state.touch.right)dx++;dx+=joy.x;dy+=joy.y;if(dx||dy){const n=Math.max(1,Math.hypot(dx,dy));dx/=n;dy/=n;state.player.x+=dx*state.speed*60*dt;state.player.y+=dy*state.speed*60*dt;state.player.dir=Math.atan2(dy,dx)}state.player.x=Math.max(lawn.x+2,Math.min(lawn.x+lawn.w-2,state.player.x));state.player.y=Math.max(lawn.y+2,Math.min(lawn.y+lawn.h-2,state.player.y));if(isMowing()){const radius=state.wide?30:18;for(const g of state.grass){if(g.cut)continue;const gx=g.x+cell/2,gy=g.y+cell/2;if(Math.hypot(gx-state.player.x,gy-state.player.y)<radius+cell*.55)g.cut=true}}
+      state.time-=dt;if(state.grass.every(g=>g.cut)){state.active=false;state.done=true;state.money+=120;persist();shopNote.textContent='Job complete! Spend your earnings on an upgrade.';openModal('Job complete!','Beautiful work. You earned <b>$120</b>! Buy an upgrade, then take another pass at the yard.','Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
+  document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
+  document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
+  updateHUD();draw();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
++earned+'</b>! Your company gained 35 XP.','Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
   document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
   document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
   updateHUD();draw();requestAnimationFrame(tick);
@@ -219,6 +340,10 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
       state.time-=dt;if(state.grass.every(g=>g.cut)){state.active=false;state.done=true;state.money+=120;persist();shopNote.textContent='Job complete! Spend your earnings on an upgrade.';openModal('Job complete!','Beautiful work. You earned <b>$120</b>! Buy an upgrade, then take another pass at the yard.','Start next job')}else if(state.time<=0){state.time=0;state.active=false;state.failed=true;shopNote.textContent='Try again and finish before time runs out.';openModal('Time is up!','The lawn still needs work. Try the job again—your progress will reset.','Try again')}}updateHUD();draw();requestAnimationFrame(tick)}
   document.getElementById('speedBuy').addEventListener('click',()=>{if(state.money>=80&&!state.speedBought){state.money-=80;state.speedBought=true;state.speed=2.45;shopNote.textContent='Engine tuned up! You move faster.';persist();updateHUD()}});
   document.getElementById('widthBuy').addEventListener('click',()=>{if(state.money>=100&&!state.wideBought){state.money-=100;state.wideBought=true;shopNote.textContent='Wide mower deck installed!';persist();updateHUD()}});
+  document.getElementById('hire').onclick=()=>{if(state.money>=350&&biz.workers<(biz.hq?12:3)){state.money-=350;biz.workers++;persist();updateHUD()}};
+  document.getElementById('contract').onclick=()=>{if(state.money>=250&&level()>=3){state.money-=250;biz.contracts++;persist();updateHUD()}};
+  document.getElementById('expand').onclick=()=>{if(state.money>=1500&&!biz.hq){state.money-=1500;biz.hq=1;persist();updateHUD()}};
+  window.addEventListener('pagehide',persist);persist();
   updateHUD();draw();requestAnimationFrame(tick);
 })();
 </script>
