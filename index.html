@@ -59,11 +59,42 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden}
 .history-visit{flex-wrap:wrap}
 #historyClose{width:40px;height:36px;padding:4px;margin:0}
 @media(orientation:landscape){.history-dialog{width:min(680px,100%);height:100%;max-height:100%;padding:8px 12px;gap:5px;border-radius:12px}.history-dialog h2{font-size:17px}.history-dialog p{font-size:11px;margin:2px 0}.history-dialog label{font-size:12px}.history-dialog select{padding:4px;min-height:28px}.history-entry{padding:8px}.history-entry h3{font-size:14px}}
+
+/* Friendly garden-themed UI; retain the tested layout and input geometry. */
+:root{color-scheme:light;--ink:#263e31;--muted:#526b58;--panel:#f8fbf4;--line:#c8dac4;--lime:#d4ed9e;--gold:#76521b}
+body{background:linear-gradient(150deg,#e8f1df,#c8dfbf);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.top{background:#f8fbf3;border:1px solid #c5d8bf;border-radius:12px;box-shadow:0 2px 8px #24452a14}
+.brand h1{color:#234b35;font-weight:800;letter-spacing:-.035em}.brand p{color:#526b58}
+.logo{background:#dceecb;border-radius:9px;display:grid;place-items:center}
+.money{background:#fff1c9;color:#75501b;border:1px solid #e6ce87;box-shadow:0 2px 0 #d9bf76;font-variant-numeric:tabular-nums}
+.game{background:#e9f4dc;border-color:#b5cfa9;box-shadow:0 3px 12px #315b3020}
+.card,.side .card{background:#f8fbf4;color:#263e31;border-color:#c8dac4;box-shadow:0 2px 8px #315b3014}
+.card h2{color:#315b40;font-weight:750;letter-spacing:-.02em}.jobtitle{color:#234b35;font-size:16px}
+.small,.statrow,.controls,.footer{color:#526b58}.statrow strong{color:#254d35;font-variant-numeric:tabular-nums}
+.statrow{padding:4px 0;border-bottom:1px solid #e1eadc}.progress{background:#dbe7d5}.bar{background:linear-gradient(90deg,#42935a,#9bcf60)}
+.btn,.side button.btn{background:linear-gradient(#d7efa8,#b7dc80);color:#25452d;border:1px solid #a6ca77;box-shadow:0 2px 0 #8fb66a;font-weight:700}
+.btn:active{filter:brightness(.94)}.btn:disabled{opacity:.55;box-shadow:none}
+.panelnav{background:#f6faef;border:1px solid #c5d8bf;border-radius:12px}
+.panelnav button{background:transparent;color:#526b58;border:1px solid transparent;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:650;line-height:1.1}
+.panelnav button[aria-pressed=true]{background:#dceecb;color:#235137;border-color:#a9ca99;box-shadow:none}
+.nav-icon{font-size:17px;line-height:1.05}
+.side select,.side input:not([type=range]){background:#fff;color:#263e31;border:1px solid #c2d4bc;border-radius:9px}
+.side input[type=range]{accent-color:#478b52}
+.shopitem{border-color:#dbe7d5;color:#263e31}.shopitem strong{color:#254d35}
+#jobOffers .offer{background:#fff;color:#315b40;border:1px solid #c5d8bf;box-shadow:0 2px 0 #dce8d7;text-align:left;font-weight:650;white-space:normal;overflow-wrap:anywhere}
+#jobOffers .offer[aria-pressed=true]{background:#dceecb;border-color:#7db36d}
+#jobNotice:not(:empty){background:#e0efd3;color:#285735;border-radius:8px;padding:8px;margin-top:6px}
+#contractSummary{margin:6px 0}.history-launch{background:#eaf2e4;color:#315b40}
+.modal{background:#f8fbf4;color:#234b35;border-color:#b5cfa9}.modal p{color:#526b58}
+.adslot{background:#e1ecd8;color:#526b58;border-color:#c5d8bf}
+.joystick{background:#234b35b8;border-color:#e4f5c5}.stick{background:#d4ed9e;border-color:#f6ffe6}
+.mowbtn{background:#315b40e8;color:#f5ffdf;border-color:#c7e6a0;box-shadow:0 2px 8px #173b2840}
+@media(orientation:landscape){.nav-icon{font-size:14px}.panelnav button{gap:0}.top{border-radius:8px}.statrow{padding:2px 0}}
 </style>
 </head>
 <body>
   <main class="wrap">
-    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.6.12 · Build your landscaping company</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div></header>
+    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.6.13 · Build your landscaping company</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div></header>
     <div class="layout">
       <section class="game" aria-label="Game area">
         <div class="canvasbox"><div id="equippedBadge" aria-live="polite"></div><canvas id="game3d" aria-label="3D landscaping world"></canvas><canvas id="game" width="800" height="480" aria-label="Top-down lawn. Move with WASD or arrow keys and hold Space to mow."></canvas>
@@ -71,8 +102,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden}
         </div>
         <div class="touch" aria-label="Touch controls"><div class="joystick" id="joystick" aria-label="Analog movement joystick"><div class="stick" id="stick"></div></div><button class="mowbtn" id="touchMow">✂️<br>MOW</button></div>
       </section>
-      <nav class="panelnav" aria-label="Management panels"><button data-panel="0" aria-pressed="true">Job</button><button data-panel="1" aria-pressed="false">Gear</button><button data-panel="2" aria-pressed="false">Company</button><button data-panel="3" aria-pressed="false">Shop</button><button data-panel="4" aria-pressed="false">Settings</button></nav><aside class="side">
-        <section class="card"><h2>📋 Today's job</h2><div class="jobtitle" id="jobName">Henderson Residence</div><div class="small" id="jobDesc">Mow the front lawn</div><div class="progress"><div class="bar" id="progress"></div></div><div class="statrow"><span>Grass cleared</span><strong id="percent">0%</strong></div><div class="statrow"><span>Job payout</span><strong id="payout">$120</strong></div><div class="statrow"><span>Time left</span><strong id="timer">2:00</strong></div><div id="jobNotice" class="small" role="status"></div><h2 style="margin-top:12px">Choose a customer</h2><div id="jobOffers"></div><div id="contractSummary" class="small"></div><button class="btn" id="buyContract">Purchase random contract · $250</button><button class="history-launch" id="historyOpen"><span>Customer history<small>View customers, visits and earnings</small></span><span aria-hidden="true">›</span></button></section>
+      <nav class="panelnav" aria-label="Management panels"><button data-panel="0" aria-pressed="true"><span class="nav-icon" aria-hidden="true">📋</span><span>Job</span></button><button data-panel="1" aria-pressed="false"><span class="nav-icon" aria-hidden="true">🚜</span><span>Gear</span></button><button data-panel="2" aria-pressed="false"><span class="nav-icon" aria-hidden="true">🏡</span><span>Company</span></button><button data-panel="3" aria-pressed="false"><span class="nav-icon" aria-hidden="true">🛒</span><span>Shop</span></button><button data-panel="4" aria-pressed="false"><span class="nav-icon" aria-hidden="true">⚙️</span><span>Settings</span></button></nav><aside class="side">
+        <section class="card"><h2>📋 Today's job</h2><div class="jobtitle" id="jobName">Henderson Residence</div><div class="small" id="jobDesc">Mow the front lawn</div><div class="progress"><div class="bar" id="progress"></div></div><div class="statrow"><span>Grass cleared</span><strong id="percent">0%</strong></div><div class="statrow"><span>Job payout</span><strong id="payout">$120</strong></div><div class="statrow"><span>Time left</span><strong id="timer">2:00</strong></div><div id="jobNotice" class="small" role="status"></div><h2 style="margin-top:12px">Choose a customer</h2><div id="jobOffers"></div><div id="contractSummary" class="small"></div><button class="btn" id="buyContract">＋ New customer · $250</button><button class="history-launch" id="historyOpen"><span>Customer history<small>View customers, visits and earnings</small></span><span aria-hidden="true">›</span></button></section>
         <section class="card"><h2>🚜 Your equipment</h2><div class="statrow"><span>Mower speed</span><strong id="speedLabel">1×</strong></div><div class="statrow"><span>Cut width</span><strong id="widthLabel">1×</strong></div><div class="small" style="margin-top:8px">Walk through the grass to cut it; hold the mow button while you move.</div></section>
         <section class="card"><h2>🏡 Your company</h2><div id="companyStats"></div><div class="small" id="seasonInfo"></div><button class="btn" id="hire" style="margin-top:8px">Hire worker · $350</button><button class="btn" id="expand" style="margin-top:8px">Expand headquarters · $1500</button><div class="small" id="incomeNote"></div></section><section class="card shopcard"><h2>🛠️ Equipment shed</h2><div id="equipmentShop"></div><div id="equipmentStats"></div><button class="btn" id="refuel">Refuel</button> <button class="btn" id="service">Service</button><div id="equipmentMessage" class="small"></div><div class="small" id="shopNote" aria-live="polite">Select equipment to purchase or upgrade.</div></section>
         <section class="card"><h2>🎮 Settings</h2><label>Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><div><label>Joystick horizontal <input id="joyX" type="range" min="0" max="100"></label></div><div><label>Joystick vertical <input id="joyY" type="range" min="0" max="100"></label></div><div><label>Action horizontal <input id="mowX" type="range" min="0" max="100"></label></div><div><label>Action vertical <input id="mowY" type="range" min="0" max="100"></label></div><button id="resetControls" class="btn">Reset controls</button><div id="renderStatus" class="small"></div><div class="controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move</div><div style="margin-top:5px"><kbd>Space</kbd> mow while moving</div><div style="margin-top:7px">Mobile: use the joystick and hold MOW.</div></div></section>
