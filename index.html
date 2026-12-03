@@ -14,15 +14,15 @@
 html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:100dvh;max-width:none;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}.top{flex:none;margin:0;gap:6px}.brand{gap:5px;min-width:0}.brand h1{font-size:clamp(14px,3.5vw,24px);line-height:1.1}.brand p{font-size:10px}.logo{font-size:22px}.money{padding:5px 8px;font-size:14px}.layout{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(180px,24%);gap:6px}.game{display:flex;flex-direction:column;min-height:0;padding:4px;position:relative}.canvasbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#263d31}canvas{width:100%;height:100%;object-fit:contain}.touch{flex:none;margin:3px 4px 0;justify-content:space-between}.side{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}.card{padding:8px}.card h2{font-size:13px;margin:0 0 4px}.footer{display:none}.panelnav{display:none}.modal{padding:12px;max-width:90%;max-height:100%;overflow:auto}.modal h2{font-size:20px}.modal p{font-size:13px;margin-bottom:8px}
 @media(max-width:760px),(pointer:coarse){.layout{display:flex;flex-direction:column}.game{flex:1}.side{flex:none;height:clamp(108px,23dvh,190px);overflow:auto;display:block}.side .card{display:none}.side .card.selected{display:block}.panelnav{display:flex;flex:none;gap:4px}.panelnav button{flex:1;min-width:0;padding:7px 2px;font-size:12px;border:1px solid #49634e;background:#263a2d;color:#edf5e6;border-radius:7px}.panelnav button[aria-pressed=true]{background:#b6e36c;color:#182218}.touch{display:flex;position:absolute;bottom:8px;left:8px;right:8px;pointer-events:none;margin:0}.touch>*{pointer-events:auto}.joystick{width:112px;height:112px;background:#263a2dbb}.mowbtn{background:#314522dd}.canvasbox{padding-bottom:105px}.overlay{z-index:2;bottom:105px;padding:5px}.side .btn{font-size:12px;padding:7px 9px}.side .small,.side .statrow{font-size:11px}.side .progress{margin:4px 0}.side .shopitem{padding:4px 0}}
 @media(orientation:landscape) and (max-height:600px){.layout{display:grid;grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:auto minmax(0,1fr)}.game{grid-row:1/3}.panelnav{grid-column:2;flex-wrap:wrap}.panelnav button{flex:1 0 28%}.side{height:auto;min-height:0;grid-column:2;overflow:auto}.canvasbox{padding-bottom:0}.touch{bottom:5px}.overlay{bottom:0}.joystick{width:94px;height:94px;flex-basis:94px}.mowbtn{height:65px}.brand h1{font-size:17px}}
-</style>
+.overlay{z-index:20;pointer-events:auto;touch-action:manipulation}.modal,.modal button{pointer-events:auto;touch-action:manipulation}.canvasbox{isolation:isolate}.game:has(.overlay:not([hidden])) .touch{visibility:hidden}</style>
 </head>
 <body>
   <main class="wrap">
-    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.3.1 · Build your landscaping company</p></div></div><div class="money" aria-live="polite">💵 $<span id="money">0</span></div></header>
+    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.3.2 · Build your landscaping company</p></div></div><div class="money" aria-live="polite">💵 $<span id="money">0</span></div></header>
     <div class="layout">
       <section class="game" aria-label="Game area">
         <div class="canvasbox"><canvas id="game" width="800" height="480" aria-label="Top-down lawn. Move with WASD or arrow keys and hold Space to mow."></canvas>
-          <div class="overlay" id="overlay"><div class="modal"><h2 id="modalTitle">First Yard Job</h2><p id="modalText">The Hendersons need their lawn mowed. Walk over the tall grass and hold <b>Space</b> to mow. Finish the job to earn $120.</p><button class="btn" id="startBtn">Start mowing</button></div></div>
+          <div class="overlay" id="overlay"><div class="modal"><h2 id="modalTitle">First Yard Job</h2><p id="modalText">The Hendersons need their lawn mowed. Walk over the tall grass and hold <b>Space</b> to mow. Finish the job to earn $120.</p><button class="btn" id="startBtn">Start mowing</button><div id="bootStatus" class="small" role="status">Loading game…</div></div></div>
         </div>
         <div class="touch" aria-label="Touch controls"><div class="joystick" id="joystick" aria-label="Analog movement joystick"><div class="stick" id="stick"></div></div><button class="mowbtn" id="touchMow">✂️<br>MOW</button></div>
       </section>
@@ -35,15 +35,15 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
     </div>
     <div class="footer">A small playable starter · progress is saved in this browser</div>
   </main>
-<script>
+<script>window.addEventListener('error',function(e){var n=document.getElementById('bootStatus');if(n)n.textContent='Game error: '+e.message;});</script><script>
 (()=>{
   const panels=[...document.querySelectorAll('.side .card')],tabs=[...document.querySelectorAll('[data-panel]')];function selectPanel(i){panels.forEach((p,j)=>p.classList.toggle('selected',i===j));tabs.forEach((t,j)=>t.setAttribute('aria-pressed',String(i===j)));document.querySelector('.side').scrollTop=0}tabs.forEach(t=>t.addEventListener('click',()=>selectPanel(Number(t.dataset.panel))));selectPanel(0);
   const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
   const moneyEl=document.getElementById('money'),progressEl=document.getElementById('progress'),percentEl=document.getElementById('percent'),timerEl=document.getElementById('timer'),overlay=document.getElementById('overlay'),modalTitle=document.getElementById('modalTitle'),modalText=document.getElementById('modalText'),startBtn=document.getElementById('startBtn'),shopNote=document.getElementById('shopNote');
   const W=800,H=480,cell=20,cols=30,rows=18,lawn={x:100,y:80,w:600,h:360};
-  let save;try{save=JSON.parse(localStorage.getItem('crossroads-save')||'{}')}catch{save={}}
+  let save;try{save=JSON.parse(localStorage.getItem('crossroads-save')||'{}')}catch{save={}};if(!save||typeof save!=='object')save={};
   const state={money:Number.isFinite(save.money)?save.money:500,speed:save.speed?2.45:1.75,wide:!!save.wide,speedBought:!!save.speed,wideBought:!!save.wide,active:false,done:false,failed:false,time:120,last:0,keys:{},touch:{},grass:[],player:{x:140,y:410,r:11,dir:0},mowHeld:false};
-  const biz={jobs:save.jobs||0,xp:save.xp||0,workers:save.workers||0,contracts:save.contracts||0,hq:save.hq||0,day:save.day||0};const seasons=["Spring","Summer","Autumn","Winter"];const names=["Henderson Residence","Maple Street Residence","Oakwood Apartments","Crossroads Business Park"];let passiveClock=0;const level=()=>1+Math.floor(biz.xp/100);const season=()=>seasons[Math.floor(biz.day/4)%4];const payout=()=>Math.round((120+Math.min(180,biz.jobs*15))*(season()==="Winter"?.85:season()==="Summer"?1.15:1));const income=()=>biz.workers*8+biz.contracts*4;const offline=Math.min(28800,Math.max(0,(Date.now()-(save.savedAt||Date.now()))/1000));state.money+=Math.floor(offline/15)*income();function persist(){try{localStorage.setItem('crossroads-save',JSON.stringify({money:state.money,speed:state.speedBought,wide:state.wideBought,...biz,savedAt:Date.now()}))}catch{}}
+  const biz={jobs:save.jobs||0,xp:save.xp||0,workers:save.workers||0,contracts:save.contracts||0,hq:save.hq||0,day:save.day||0};const seasons=["Spring","Summer","Autumn","Winter"];const names=["Henderson Residence","Maple Street Residence","Oakwood Apartments","Crossroads Business Park"];let passiveClock=0;const level=()=>1+Math.floor(biz.xp/100);const season=()=>seasons[Math.floor(biz.day/4)%4];const payout=()=>Math.round((120+Math.min(180,biz.jobs*15))*(season()==="Winter" ? 0.85 : season()==="Summer" ? 1.15 : 1));const income=()=>biz.workers*8+biz.contracts*4;const offline=Math.min(28800,Math.max(0,(Date.now()-(save.savedAt||Date.now()))/1000));state.money+=Math.floor(offline/15)*income();function persist(){try{localStorage.setItem('crossroads-save',JSON.stringify({money:state.money,speed:state.speedBought,wide:state.wideBought,...biz,savedAt:Date.now()}))}catch{}}
   function setupGrass(){state.grass=[];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)state.grass.push({x:lawn.x+x*cell,y:lawn.y+y*cell,cut:false,seed:Math.random()*10})}
   setupGrass();
   function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#263d31';ctx.fillRect(0,0,W,H);ctx.setTransform(.83,0,-.20,.76,115,50);ctx.fillStyle=season()==='Winter'?'#dce8e8':season()==='Autumn'?'#c6a66b':'#9dd681';ctx.fillRect(0,0,W,H);
@@ -79,8 +79,8 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
   timerEl.textContent=state.done?'Done!':state.failed?'0:00':Math.floor(Math.ceil(state.time)/60)+':'+String(Math.ceil(state.time)%60).padStart(2,'0');
   }
   function openModal(title,text,button){modalTitle.textContent=title;modalText.innerHTML=text;startBtn.textContent=button;overlay.hidden=false}
-  function begin(){if(state.done){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.done=false;state.failed=false;persist();shopNote.textContent='New job ready! Upgrades carry over.'}else if(state.failed){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.failed=false}state.active=true;overlay.hidden=true;state.last=performance.now();updateHUD()}
-  startBtn.addEventListener('click',begin);
+  function begin(){if(state.active)return;if(state.done){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.done=false;state.failed=false;persist();shopNote.textContent='New job ready! Upgrades carry over.'}else if(state.failed){state.grass.forEach(g=>g.cut=false);state.player.x=140;state.player.y=410;state.time=120;state.failed=false}state.active=true;overlay.hidden=true;state.last=performance.now();updateHUD()}
+  startBtn.addEventListener('click',begin);startBtn.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&!state.active){e.preventDefault();begin()}});
   function isMowing(){return state.mowHeld||state.keys.Space||state.keys[' ']||state.touch.mow}
   function onKey(e,down){const k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();state.keys[k]=down;if(down&&k==='Enter'&&!state.active)begin()}
   window.addEventListener('keydown',e=>onKey(e,true));window.addEventListener('keyup',e=>onKey(e,false));window.addEventListener('blur',()=>{state.keys={};state.touch={};state.mowHeld=false});
@@ -106,7 +106,7 @@ html,body{height:100%;overflow:hidden}body{min-height:0}.wrap{width:100%;height:
   document.getElementById('contract').onclick=()=>{if(state.money>=250&&level()>=3){state.money-=250;biz.contracts++;persist();updateHUD()}};
   document.getElementById('expand').onclick=()=>{if(state.money>=1500&&!biz.hq){state.money-=1500;biz.hq=1;persist();updateHUD()}};
   window.addEventListener('pagehide',persist);persist();
-  updateHUD();draw();requestAnimationFrame(tick);
+  updateHUD();draw();document.getElementById('bootStatus').textContent='Ready to play';requestAnimationFrame(tick);
 })();
 </script>
 </body>
