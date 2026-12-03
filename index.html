@@ -114,11 +114,21 @@ html[data-theme] .brand h1,html[data-theme] .card h2,html[data-theme] .gear-subt
 html[data-theme]:not([data-theme="garden"]) .btn,html[data-theme]:not([data-theme="garden"]) .side button.btn,html[data-theme]:not([data-theme="garden"]) .panelnav button[aria-pressed=true]{background:var(--cos-accent)!important;color:white!important;border-color:var(--cos-accent)!important;box-shadow:none}
 html[data-theme]:not([data-theme="garden"]) .game,html[data-theme]:not([data-theme="garden"]) .gear-overview,html[data-theme]:not([data-theme="garden"]) .gear-heading,html[data-theme]:not([data-theme="garden"]) .history-launch,html[data-theme]:not([data-theme="garden"]) .gear-vitals>div,html[data-theme]:not([data-theme="garden"]) .gear-levels>div,html[data-theme]:not([data-theme="garden"]) .adslot{background:var(--cos-bg)!important;border-color:var(--cos-accent)!important}
 html[data-theme]:not([data-theme="garden"]) .bar,html[data-theme]:not([data-theme="garden"]) .mowbtn,html[data-theme]:not([data-theme="garden"]) .stick{background:var(--cos-accent)!important}
+
+@media (orientation:landscape){
+.game{isolation:isolate}
+.game .canvasbox{z-index:0}
+.game .touch{position:absolute!important;inset:3px!important;z-index:30!important;pointer-events:none!important;touch-action:none!important}
+.game .touch #joystick{position:absolute!important;pointer-events:auto!important;touch-action:none!important;z-index:32!important;display:grid!important;place-items:center;flex:none}
+.game .touch #stick{pointer-events:none!important}
+.game .touch #touchMow:not(.auto-mow){pointer-events:auto!important;touch-action:none!important;z-index:31!important}
+.game:has(.overlay:not([hidden])) .touch{visibility:hidden!important}
+}
 </style>
 </head>
 <body>
   <main class="wrap">
-    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.6.18 · Build your landscaping company</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div><div class="seed-wallet" title="Cosmetic seeds">🌱 <span id="seedCount">0</span></div></header>
+    <header class="top"><div class="brand"><div class="logo" aria-hidden="true">🌿</div><div><h1>Crossroads Landscaping Tycoon</h1><p>V1.6.19 · Build your landscaping company</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div><div class="seed-wallet" title="Cosmetic seeds">🌱 <span id="seedCount">0</span></div></header>
     <div class="layout">
       <section class="game" aria-label="Game area">
         <div class="canvasbox"><div id="equippedBadge" aria-live="polite"></div><canvas id="game3d" aria-label="3D landscaping world"></canvas><canvas id="game" width="800" height="480" aria-label="Top-down lawn. Move with WASD or arrow keys and hold Space to mow."></canvas>
@@ -218,8 +228,8 @@ function begin(){if(giftOpen){giftOpen=false;overlay.hidden=true;state.active=tr
   let joyId=null,mowId=null;const joy={x:0,y:0};
   function moveJoy(e){const r=joystick.getBoundingClientRect(),limit=Math.max(10,(r.width-stick.getBoundingClientRect().width)/2);let x=(e.clientX-r.left-r.width/2)/limit,y=(e.clientY-r.top-r.height/2)/limit;const mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag}stick.style.transform='translate('+x*limit+'px,'+y*limit+'px)';const m=Math.min(1,mag),gain=m<.12?0:(m-.12)/.88;joy.x=m?x*gain/m:0;joy.y=m?y*gain/m:0}
   function resetJoy(){joyId=null;joy.x=joy.y=0;stick.style.transform='translate(0,0)'}
-  joystick.addEventListener('pointerdown',e=>{e.preventDefault();if(joyId!==null)return;joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);moveJoy(e)});
-  joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();moveJoy(e)}});
+  joystick.addEventListener('pointerdown',e=>{e.preventDefault();if(joyId!==null)return;joyId=e.pointerId;try{joystick.setPointerCapture(e.pointerId)}catch{}moveJoy(e)});
+  window.addEventListener('pointermove',e=>{if(e.pointerId===joyId){if(e.cancelable)e.preventDefault();moveJoy(e)}},{passive:false});window.addEventListener('pointerup',e=>{if(e.pointerId===joyId)resetJoy()});window.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)resetJoy()});window.addEventListener('orientationchange',()=>{resetJoy();resetMow()});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(ev,e=>{if(e.pointerId===joyId)resetJoy()});
   const mow=document.getElementById('touchMow');
   function resetMow(){mowId=null;state.touch.mow=false;mow.classList.remove('active')}
