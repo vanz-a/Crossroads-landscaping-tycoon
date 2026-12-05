@@ -24,17 +24,31 @@ const configs=[
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',err=>errors.push(err.message));
+    // Capture the actual title transition, even when a busy runner delays polling.
+    await page.addInitScript(()=>{
+      window.brandStages=[];
+      const observe=()=>{const n=document.getElementById('loadingScreen');if(!n)return false;const stage=n.dataset.stage;
+        if(!n.hidden&&!window.brandStages.some(x=>x.stage===stage)){
+          const panel=document.getElementById(stage==='studio'?'studioSplash':'crossroadsLoading');if(!panel)return false;const r=panel.getBoundingClientRect();
+          window.brandStages.push({stage,at:performance.now(),visible:!panel.hidden&&r.width>0&&r.height>0,fits:r.top>=-1&&r.bottom<=innerHeight+1&&r.left>=-1&&r.right<=innerWidth+1});
+        }
+        if(n.hidden&&!window.brandStages.some(x=>x.stage==='done'))window.brandStages.push({stage:'done',at:performance.now()});
+        return true;
+      };
+      new MutationObserver(observe).observe(document,{subtree:true,attributes:true,childList:true});
+    });
     await page.goto(url,{waitUntil:'domcontentloaded'});
-    assert(await page.locator('#studioSplash').isVisible());
     assert(await page.locator('#studioSplash img').evaluate(n=>n.complete&&n.naturalWidth===900||!n.complete));
     await page.locator('#studioSplash img').evaluate(n=>n.decode());
-    assert(await page.locator('#crossroadsLoading').isHidden());
     if(process.env.BRANDING_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/studio-'+theme+'.png'});
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').dataset.stage==='game');
-    assert(await page.locator('#studioSplash').isHidden());assert(await page.locator('#crossroadsLoading').isVisible());
-    assert(await page.locator('#crossroadsLoading').evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1}));
+    assert(await page.locator('#studioSplash').isHidden());
     assert.equal(await page.locator('#loadingPercent').textContent(),'100%');
-    if(process.env.BRANDING_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/crossroads-title-'+theme+'.png'});
+    if(process.env.BRANDING_SCREENSHOTS&&width===390&&await page.locator('#crossroadsLoading').isVisible())await page.screenshot({path:'/tmp/crossroads-title-'+theme+'.png'});
+    await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+    const stages=await page.evaluate(()=>window.brandStages);
+    assert.deepEqual(stages.map(x=>x.stage),['studio','game','done']);
+    assert(stages[0].visible&&stages[0].fits&&stages[1].visible&&stages[1].fits);assert(stages[2].at-stages[1].at>=1300,'Crossroads title must remain visible for at least 1.3 seconds');
     console.log('PASS',width+'x'+height,theme,'studio and Crossroads startup sequence');passed++;
 
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
