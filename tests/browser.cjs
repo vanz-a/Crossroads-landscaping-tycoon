@@ -91,6 +91,28 @@ const configs=[
     assert.match(await page.locator('#renderStatus').textContent(),/WebGL 3D active/);
     assert.deepEqual(errors,[]);
     console.log('PASS',width+'x'+height,theme,'WebGL, graphics, diagnostics, save, illustrated shops, collection garage');passed++;
+    if(width===390){
+     {
+      const fresh={speed:1,width:1,efficiency:1,durability:1,fuel:100,wear:0},base={size:'Small',w:400,h:260,time:110,tags:'drive walk hill pool trees garden fence',hill:true,seed:1,visits:0,revenue:0,acquired:'2026-11-01',fixedPrice:true};
+      const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:1,hq:0,welcomed:true,tutorial:{step:7},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh}}},ui:{quality:'low'}};
+      await page.addInitScript(f=>{localStorage.clear();localStorage.setItem('crossroads-snapshot-v1',JSON.stringify(f))},fixture);
+      const sp=page,seasonErrors=[];sp.on('pageerror',e=>seasonErrors.push(e.message));sp.on('dialog',d=>d.accept());
+      await sp.reload({waitUntil:'domcontentloaded'});await sp.waitForFunction(()=>document.querySelector('#loadingScreen').hidden&&document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));
+      await sp.waitForFunction(()=>document.querySelector('#surfaceLegend').dataset.service==='water'&&document.querySelector('#touchMow').textContent==='WATER');
+      assert(await sp.locator('#surfaceLegend').isVisible());assert.equal(await sp.locator('#surfaceDoneLabel').textContent(),'Watered');
+      // Use real keyboard movement and work input; no production debug hooks.
+      const clearSome=async()=>{await sp.keyboard.down('Space');await sp.keyboard.down('ArrowRight');try{await sp.waitForFunction(()=>parseInt(document.querySelector('#percent').textContent)>=3,{},{timeout:15000})}finally{await sp.keyboard.up('ArrowRight');await sp.keyboard.up('Space')}};
+      await clearSome();assert.match(await sp.locator('#progressLabel').textContent(),/irrigated/);
+      if(process.env.SURFACE_SCREENSHOTS)await sp.screenshot({path:'/tmp/irrigation-'+theme+'.png'});
+      await sp.locator('[data-panel="0"]').evaluate(n=>n.click());await sp.locator('#jobOffers .offer').filter({hasText:'SnowTest'}).click();
+      await sp.waitForFunction(()=>document.querySelector('#surfaceLegend').dataset.service==='snow'&&document.querySelector('#touchMow').textContent==='CLEAR');
+      assert.match(await sp.locator('#jobDesc').textContent(),/Flat concrete/);assert.equal(await sp.locator('#surfaceDoneLabel').textContent(),'Cleared concrete');await clearSome();
+      if(process.env.SURFACE_SCREENSHOTS)await sp.screenshot({path:'/tmp/snow-'+theme+'.png'});
+      assert.match(await sp.locator('#renderStatus').textContent(),/WebGL 3D active/);assert.deepEqual(seasonErrors,[]);
+      console.log('PASS',width+'x'+height,theme,'real irrigation and snow clearing');passed++;
+     }
+    }
+
    }finally{await browser.close()}
   }
   console.log('BROWSER:',passed,'passed');
