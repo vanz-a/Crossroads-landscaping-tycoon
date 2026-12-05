@@ -94,7 +94,7 @@ const configs=[
     if(width===390){
      {
       const fresh={speed:1,width:1,efficiency:1,durability:1,fuel:100,wear:0},base={size:'Small',w:400,h:260,time:110,tags:'drive walk hill pool trees garden fence',hill:true,seed:1,visits:0,revenue:0,acquired:'2026-11-01',fixedPrice:true};
-      const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:1,hq:0,welcomed:true,tutorial:{step:7},cosmetics:{seeds:1000},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh}}},ui:{quality:'low'}};
+      const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:2,hq:0,welcomed:true,tutorial:{step:7},cosmetics:{seeds:1000},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120},{...base,id:3,surname:'PlantTest',service:'plant',pay:100}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh},planter:{...fresh}}},ui:{quality:'low'}};
       await page.addInitScript(f=>{localStorage.clear();localStorage.setItem('crossroads-snapshot-v1',JSON.stringify(f))},fixture);
       // Test-only read access to the actual camera zoom, without changing shipping code.
       await page.route('**/crossroads/',async route=>{const response=await route.fetch();const body=(await response.text()).replace('(now-worldStart)/90000','((window.qaWeatherClock??now)-worldStart)/90000').replace(/\}\)\(\);\s*<\/script>\s*<\/body>/,()=> 'window.qaZoom=()=>immersiveZoom;window.qaRainPhase=phase=>{window.qaWeatherClock=worldStart+phase*90000+5;draw()};window.qaRain=()=>({weather:weather(),rainTarget,actual:rainGain?.gain.value??0,state:audio?.state,visible:!rainLayer.hidden,count:rainCount});})();</script></body>');await route.fulfill({response,body})});
@@ -138,6 +138,15 @@ const configs=[
       if(process.env.SURFACE_SCREENSHOTS)await sp.screenshot({path:'/tmp/snow-'+theme+'.png'});
       assert.match(await sp.locator('#renderStatus').textContent(),/WebGL 3D active/);assert.deepEqual(seasonErrors,[]);
       console.log('PASS',width+'x'+height,theme,'real irrigation and snow clearing');passed++;
+      await sp.locator('[data-panel="0"]').evaluate(n=>n.click());await sp.locator('#jobOffers .offer').filter({hasText:'PlantTest'}).click();
+      await sp.waitForFunction(()=>document.querySelector('#surfaceLegend').dataset.service==='plant'&&document.querySelector('#touchMow').textContent==='PLANT');
+      assert.equal(await sp.locator('#surfaceDoneLabel').textContent(),'Seeded');assert.equal(await sp.locator('#progressLabel').textContent(),'Area planted');
+      await sp.locator('[data-panel="3"]').evaluate(n=>n.click());await sp.locator('#equipmentManageLabel').evaluate(n=>{n.parentElement.open=true});
+      assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'$250');await sp.locator('#autoWorkUpgrade').click();assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'Disable');
+      await sp.waitForFunction(()=>document.querySelector('#touchMow').textContent==='AUTO');const autoSaved=await sp.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).equipment.owned.planter);assert(autoSaved.autoWork&&autoSaved.autoEnabled);
+      await sp.keyboard.down('ArrowRight');try{await sp.waitForFunction(()=>parseInt(document.querySelector('#percent').textContent)>=3,{},{timeout:15000})}finally{await sp.keyboard.up('ArrowRight')}
+      await sp.locator('#autoWorkUpgrade').click();await sp.waitForFunction(()=>document.querySelector('#touchMow').textContent==='PLANT');assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'Enable');assert.deepEqual(seasonErrors,[]);
+      console.log('PASS',theme,'real planting coverage and equipment automatic work purchase, movement and toggle');passed++;
       // Exercise actual menu controls and verify the persistent HQ name and logo fit mobile viewports.
       await sp.locator('[data-panel="4"]').evaluate(n=>n.click());
       for(const [kind,values] of [['skin',['warm','light','tan','deep']],['hair',['cap','short','blond','long']],['hat',['none','sun','red','glasses']]]){
@@ -149,6 +158,8 @@ const configs=[
       for(const [kind,values] of [['uniform',['classic','navy','crimson','cream']],['logo',['leaf','tree','sun','mountain']],['decor',['plain','flowers','trees','sign']]]){
        for(const value of values){const b=sp.locator('#companyCustom [data-pk="'+kind+'"][data-pv="'+value+'"]');await b.evaluate(n=>n.click());assert.equal(await b.getAttribute('aria-pressed'),'true')}
       }
+      assert.equal(await sp.locator('#hqPreview [data-company-sign]').getAttribute('aria-label'),companyName);
+      assert.equal(await sp.locator('#hqPreview [data-company-sign]').textContent(),companyName);
       await sp.locator('#visitHQCompany').evaluate(n=>n.click());
       const branding=async()=>{assert(await sp.locator('#hqBrand').isVisible());assert.equal(await sp.locator('#hqBrandName').textContent(),companyName);assert.equal(await sp.locator('#hqBrandLogo').textContent(),'⛰️');assert(await sp.locator('#hqBrand').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert(await sp.locator('#hqBrandName').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert.match(await sp.locator('#renderStatus').textContent(),/WebGL 3D active/)};
       await branding();await sp.waitForTimeout(300);if(process.env.HQ_SCREENSHOTS)await sp.screenshot({path:'/tmp/hq-sign-'+theme+'.png'});
