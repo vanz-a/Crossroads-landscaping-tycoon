@@ -1,0 +1,56 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const manifest=JSON.parse(read('manifest.webmanifest')),config=JSON.parse(read('capacitor.config.json'));
+let tests=0;
+function pass(n){tests++;console.log('PASS',n)}
+assert.equal(manifest.display,'standalone');assert.equal(manifest.short_name,'Crossroads');assert.equal(manifest.orientation,'any');assert.equal(manifest.scope,'./');pass('Install manifest and subdirectory scope');
+for(const item of manifest.icons){const b=fs.readFileSync(path.join(root,item.src)),s=item.sizes.split('x').map(Number);assert.equal(b.readUInt32BE(16),s[0]);assert.equal(b.readUInt32BE(20),s[1])}pass('PNG install icons match manifest');
+assert.equal(config.appName,'Crossroads');assert.equal(config.webDir,'www');assert(!config.server.url);assert.equal(config.appId,'com.vanza.crossroadslandscaping');pass('Native config uses local bundle and stable app ID');
+assert.match(read('android/app/build.gradle'),/versionName "1.9.0"/);assert.match(read('ios/App/App.xcodeproj/project.pbxproj'),/MARKETING_VERSION = 1.9.0;/);assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'),/C617.1/);pass('Native versions and privacy configuration');
+const source=read('index.html');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
+let revision=1;
+const server=require('./server.cjs')((file,body)=>{
+ if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.0'","CACHE_VERSION = '1.9.0-test-update'"));
+ if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('App Packaging &amp; Distribution','Test update ready'));
+ return body;
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+server.address().port+'/crossroads/';
+ const args=['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];if(process.env.PLAYWRIGHT_SINGLE_PROCESS)args.push('--single-process');
+ const b=await chromium.launch({args,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
+ try{
+ const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true}),p=await c.newPage(),errors=[],external=[];
+ p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'))external.push(r.url())});
+ const ready=async()=>{await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);await p.waitForFunction(()=>document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'))};
+ await p.goto(url);await ready();await p.waitForFunction(()=>navigator.serviceWorker.controller);
+ await p.locator('#tutorialSkip').evaluate(n=>n.click());await p.locator('[data-panel="4"]').evaluate(n=>n.click());
+ await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.waitForFunction(()=>document.querySelector('#appStatus').textContent.includes('Ready for offline play'));
+ const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.0')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));pass('Real service worker precaches offline game and 3D renderer');
+ await p.locator('#saveRecovery').evaluate(n=>n.open=true);await p.locator('#saveNow').evaluate(n=>n.click());
+ let save=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert(save.company);
+ await c.setOffline(true);await p.reload();await ready();
+ let offlineSave=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(offlineSave.company.money,save.company.money);pass('Offline reload retains progress and WebGL');
+ await p.locator('[data-panel="4"]').evaluate(n=>n.click());await p.locator('#saveRecovery').evaluate(n=>n.open=true);
+ let download=p.waitForEvent('download');await p.locator('#exportSave').evaluate(n=>n.click());let d=await download;assert(d.suggestedFilename().endsWith('.json'));assert.equal(JSON.parse(fs.readFileSync(await d.path(),'utf8')).company.money,save.company.money);pass('Real offline save export');
+ await c.setOffline(false);revision=2;
+ await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.locator('#checkAppUpdate').evaluate(n=>n.click());await p.waitForFunction(()=>!document.querySelector('#applyAppUpdate').hidden);
+ assert.match(await p.locator('.brand p').textContent(),/App Packaging/);
+ await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/App Packaging/);pass('Update waits without interrupting gameplay');
+ // Simulate denied storage on the live page, then restore it and retry.
+ await p.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('QA denied')}});
+ await p.locator('#applyAppUpdate').evaluate(n=>n.click());assert.match(await p.locator('#appStatus').textContent(),/postponed/);
+ await p.evaluate(()=>{Storage.prototype.setItem=window.originalSet});pass('Failed save blocks applying update');
+ await p.locator('#applyAppUpdate').evaluate(n=>n.click());await p.waitForFunction(()=>document.querySelector('.brand p').textContent.includes('Test update ready'));await ready();
+ assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')))).company.money,save.company.money);pass('Explicit safe update reloads and preserves save');
+ await c.setOffline(true);await p.reload();await ready();assert.match(await p.locator('.brand p').textContent(),/Test update ready/);pass('Updated game is also playable offline');
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);pass('No runtime errors or third-party network requests');
+ // Exercise native branch with a simulated bridge (actual OS shares still require device testing).
+ const n=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await n.addInitScript(()=>{window.nativeCalls=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async o=>{nativeCalls.push(o);return {uri:'file:///cache/'+o.path}}},Share:{share:async o=>{nativeCalls.push(o);return {activityType:'test'}}}}}});
+ const np=await n.newPage();await np.goto(url);await np.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+ assert.match(await np.locator('#appStatus').textContent(),/Installed native app/);assert(await np.locator('#checkAppUpdate').evaluate(n=>n.hidden));assert.equal(await np.locator('#appDistribution a').getAttribute('target'),'_self');pass('Native mode uses bundled assets and does not register a service worker');
+ await np.locator('#exportSave').evaluate(n=>n.click());await np.waitForFunction(()=>window.nativeCalls.length===2);
+ const calls=await np.evaluate(()=>window.nativeCalls);assert.equal(calls[0].directory,'CACHE');assert.equal(JSON.parse(calls[0].data).schema,1);assert.deepEqual(calls[1].files,['file:///cache/'+calls[0].path]);pass('Native save export routes data to private cache and system share bridge');
+ console.log('PACKAGING:',tests,'passed');
+ }finally{await b.close();server.close()}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});

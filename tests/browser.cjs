@@ -5,17 +5,15 @@ const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
 const {chromium}=require('playwright');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'));
-const three=fs.readFileSync(path.join(path.dirname(require.resolve('three')),'three.min.js'));
-const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html)});
+const server=require('./server.cjs')();
 const configs=[
  [390,844,'light',true],[390,844,'dark',true],
  [844,390,'light',true],[844,390,'dark',true],
- [1280,800,'light',false],[1280,800,'dark',false]
+ [1280,800,'light',false],[1280,800,'dark',false],[768,1024,'light',true],[1024,768,'dark',true]
 ];
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const url='http://127.0.0.1:'+server.address().port+'/';
+ const url='http://127.0.0.1:'+server.address().port+'/crossroads/';
  let passed=0;
  try{
   for(const [width,height,theme,mobile] of configs){
@@ -24,7 +22,6 @@ const configs=[
    const browser=await chromium.launch({headless:true,args:flags,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
    try{
     const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:theme});
-    await context.route('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js',r=>r.fulfill({contentType:'application/javascript',body:three}));
     const page=await context.newPage(),errors=[];
     page.on('pageerror',err=>errors.push(err.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});

@@ -19,3 +19,5 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: npm run test:packaging
+      - run: npm run build:web && npx cap sync android

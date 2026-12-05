@@ -1,0 +1,31 @@
+// Crossroads offline shell. Change CACHE_VERSION whenever shell files change.
+// Install is atomic; an update waits without changing the active game's assets.
+const CACHE_PREFIX = 'crossroads-shell-';
+const CACHE_VERSION = '1.9.0';
+const CACHE = CACHE_PREFIX + CACHE_VERSION;
+const FILES = ['./','./index.html','./manifest.webmanifest','./privacy.html','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/three-0.160.1.min.js','./assets/THREE-LICENSE.txt'];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith(CACHE_PREFIX) && key !== CACHE) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_SAVED_UPDATE') event.waitUntil(self.skipWaiting());
+});
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  const relative = url.href.slice(self.registration.scope.length).split(/[?#]/)[0];
+  const path = relative === '' ? './' : './' + relative;
+  if (!FILES.includes(path)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(new URL(path, self.registration.scope));
+    return cached || fetch(req);
+  })());
+});

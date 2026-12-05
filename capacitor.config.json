@@ -1,0 +1,7 @@
+{
+  "appId": "com.vanza.crossroadslandscaping",
+  "appName": "Crossroads",
+  "webDir": "www",
+  "server": {"androidScheme": "https", "iosScheme": "capacitor"},
+  "plugins": {}
+}
