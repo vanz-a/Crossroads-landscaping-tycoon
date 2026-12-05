@@ -48,6 +48,7 @@ const configs=[
     assert.equal(await page.locator('[data-gear="self"]').textContent(),'$500');
     assert.equal(await page.locator('[data-gear="push"]').textContent(),'Equipped');
     await page.locator('[data-panel="2"]').evaluate(n=>n.click());
+    assert(await page.locator('#prestigeCompany').isVisible());assert(await page.locator('#prestigeCompany').isDisabled());assert.match(await page.locator('#prestigeCompanyStatus').textContent(),/Corporate HQ.*level 50/);
     assert.equal(await page.locator('#transport .catalog-item').count(),6);
     assert.equal(await page.locator('#transport svg[data-preview]').count(),6);
     assert(await page.locator('#transport').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
@@ -145,7 +146,7 @@ const configs=[
       assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'$250');await sp.locator('#autoWorkUpgrade').click();assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'Disable');
       await sp.waitForFunction(()=>document.querySelector('#touchMow').textContent==='AUTO');const autoSaved=await sp.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).equipment.owned.planter);assert(autoSaved.autoWork&&autoSaved.autoEnabled);
       await sp.keyboard.down('ArrowRight');try{await sp.waitForFunction(()=>parseInt(document.querySelector('#percent').textContent)>=3,{},{timeout:15000})}finally{await sp.keyboard.up('ArrowRight')}
-      await sp.locator('#autoWorkUpgrade').click();await sp.waitForFunction(()=>document.querySelector('#touchMow').textContent==='PLANT');assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'Enable');assert.deepEqual(seasonErrors,[]);
+      await sp.locator('#touchMow').click();await sp.waitForFunction(()=>document.querySelector('#touchMow').textContent==='PLANT');assert.equal(await sp.locator('#autoWorkUpgrade').textContent(),'Enable');assert.deepEqual(seasonErrors,[]);
       console.log('PASS',theme,'real planting coverage and equipment automatic work purchase, movement and toggle');passed++;
       // Exercise actual menu controls and verify the persistent HQ name and logo fit mobile viewports.
       await sp.locator('[data-panel="4"]').evaluate(n=>n.click());
