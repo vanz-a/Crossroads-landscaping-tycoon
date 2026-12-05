@@ -21,7 +21,7 @@ const configs=[
    if(process.env.PLAYWRIGHT_SINGLE_PROCESS)flags.push('--single-process');
    const browser=await chromium.launch({headless:true,args:flags,...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
    try{
-    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:theme});
+    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',err=>errors.push(err.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -96,6 +96,8 @@ const configs=[
       const fresh={speed:1,width:1,efficiency:1,durability:1,fuel:100,wear:0},base={size:'Small',w:400,h:260,time:110,tags:'drive walk hill pool trees garden fence',hill:true,seed:1,visits:0,revenue:0,acquired:'2026-11-01',fixedPrice:true};
       const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:1,hq:0,welcomed:true,tutorial:{step:7},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh}}},ui:{quality:'low'}};
       await page.addInitScript(f=>{localStorage.clear();localStorage.setItem('crossroads-snapshot-v1',JSON.stringify(f))},fixture);
+      // Test-only read access to the actual camera zoom, without changing shipping code.
+      await page.route('**/crossroads/',async route=>{const response=await route.fetch();const body=(await response.text()).replace(/\}\)\(\);\s*<\/script>\s*<\/body>/,()=> 'window.qaZoom=()=>immersiveZoom;})();</script></body>');await route.fulfill({response,body})});
       const sp=page,seasonErrors=[];sp.on('pageerror',e=>seasonErrors.push(e.message));sp.on('dialog',d=>d.accept());
       await sp.reload({waitUntil:'domcontentloaded'});await sp.waitForFunction(()=>document.querySelector('#loadingScreen').hidden&&document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));
       await sp.waitForFunction(()=>document.querySelector('#surfaceLegend').dataset.service==='water'&&document.querySelector('#touchMow').textContent==='WATER');
@@ -103,6 +105,18 @@ const configs=[
       // Use real keyboard movement and work input; no production debug hooks.
       const clearSome=async()=>{await sp.keyboard.down('Space');await sp.keyboard.down('ArrowRight');try{await sp.waitForFunction(()=>parseInt(document.querySelector('#percent').textContent)>=3,{},{timeout:15000})}finally{await sp.keyboard.up('ArrowRight');await sp.keyboard.up('Space')}};
       await clearSome();assert.match(await sp.locator('#progressLabel').textContent(),/irrigated/);
+      const cdp=await context.newCDPSession(sp),box=await sp.locator('#game3d').boundingBox(),x=box.x+box.width*.5,y=box.y+box.height*.36;
+      const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
+      const tap=async()=>{await touch('touchStart',[[1,x,y]]);await touch('touchEnd',[])};
+      const beforeZoom=await sp.evaluate(()=>window.qaZoom());await tap();await tap();await sp.waitForTimeout(350);
+      assert.equal(await sp.evaluate(()=>window.qaZoom()),beforeZoom);assert.equal(await sp.evaluate(()=>visualViewport.scale),1);
+      await touch('touchStart',[[1,x-28,y],[2,x+28,y]]);await touch('touchMove',[[1,x-52,y],[2,x+52,y]]);await touch('touchEnd',[]);
+      assert(await sp.evaluate(()=>window.qaZoom())<beforeZoom);assert.equal(await sp.evaluate(()=>visualViewport.scale),1);
+      await sp.locator('#fullToggle').click();await sp.waitForTimeout(200);
+      const fullBox=await sp.locator('#game3d').boundingBox(),fx=fullBox.x+fullBox.width*.5,fy=fullBox.y+fullBox.height*.36,z=await sp.evaluate(()=>window.qaZoom());
+      await touch('touchStart',[[1,fx-52,fy],[2,fx+52,fy]]);await touch('touchMove',[[1,fx-28,fy],[2,fx+28,fy]]);await touch('touchEnd',[]);
+      assert(await sp.evaluate(()=>window.qaZoom())>z);await sp.locator('#fullToggle').click();
+      console.log('PASS',theme,'real double tap and two-finger pinch in normal and fullscreen');passed++;
       if(process.env.SURFACE_SCREENSHOTS)await sp.screenshot({path:'/tmp/irrigation-'+theme+'.png'});
       await sp.locator('[data-panel="0"]').evaluate(n=>n.click());await sp.locator('#jobOffers .offer').filter({hasText:'SnowTest'}).click();
       await sp.waitForFunction(()=>document.querySelector('#surfaceLegend').dataset.service==='snow'&&document.querySelector('#touchMow').textContent==='CLEAR');

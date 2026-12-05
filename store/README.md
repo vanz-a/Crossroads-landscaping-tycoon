@@ -1,5 +1,5 @@
 # Crossroads Landscaping Tycoon — store listing drafts
-**Version:** 1.9.0 (build 6; game patch 1.9.0.5). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
+**Version:** 1.9.0 (build 7; game patch 1.9.0.6). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
 
 ## Draft listing
 - Name: Crossroads Landscaping Tycoon (29 characters)
