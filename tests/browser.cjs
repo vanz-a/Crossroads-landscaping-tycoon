@@ -28,6 +28,30 @@ const configs=[
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
     await page.waitForFunction(()=>document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));
     await page.locator('#tutorialSkip').evaluate(n=>n.click());
+    await page.locator('[data-panel="3"]').evaluate(n=>n.click());
+    const gearCards=page.locator('#equipmentShop .catalog-item');
+    assert.equal(await gearCards.count(),15);
+    assert.equal(await page.locator('#equipmentShop svg[data-preview]').count(),15);
+    assert.equal(await page.locator('#equipmentShop [data-equipped="true"]').count(),1);
+    assert(await page.locator('#equipmentShop').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    assert.match(await page.locator('[data-item="tractor"]').textContent(),/Unlocks at Lv 20/);
+    if(process.env.CATALOG_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/catalog-gear-'+theme+'.png'});
+    await page.locator('[data-gear="self"]').click();
+    assert.equal(await page.locator('[data-gear="self"]').textContent(),'Equipped');
+    await page.locator('[data-gear="push"]').click();
+    assert.equal(await page.locator('[data-gear="self"]').textContent(),'Equip');
+    await page.locator('[data-gear="self"]').click();
+    await page.locator('#equipmentManageLabel').click();
+    assert(await page.locator('[data-up="speed"]').isVisible());
+    assert(await page.locator('#refuel').isVisible());
+    await page.locator('#gearSell').click();
+    assert.equal(await page.locator('[data-gear="self"]').textContent(),'$500');
+    assert.equal(await page.locator('[data-gear="push"]').textContent(),'Equipped');
+    await page.locator('[data-panel="2"]').evaluate(n=>n.click());
+    assert.equal(await page.locator('#transport .catalog-item').count(),6);
+    assert.equal(await page.locator('#transport svg[data-preview]').count(),6);
+    assert(await page.locator('#transport').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    if(process.env.CATALOG_SCREENSHOTS&&width===390){await page.locator('#transport').evaluate(n=>n.scrollIntoView());await page.screenshot({path:'/tmp/catalog-transport-'+theme+'.png'})}
     await page.locator('[data-panel="4"]').evaluate(n=>n.click());
     await page.locator('#reportProblem').evaluate(n=>n.open=true);
     await page.locator('#reportNotes').fill('QA diagnostic');
@@ -66,7 +90,7 @@ const configs=[
     assert(await page.locator('#hqTravelBar').isHidden());
     assert.match(await page.locator('#renderStatus').textContent(),/WebGL 3D active/);
     assert.deepEqual(errors,[]);
-    console.log('PASS',width+'x'+height,theme,'WebGL, graphics, diagnostics, save, collection garage');passed++;
+    console.log('PASS',width+'x'+height,theme,'WebGL, graphics, diagnostics, save, illustrated shops, collection garage');passed++;
    }finally{await browser.close()}
   }
   console.log('BROWSER:',passed,'passed');
