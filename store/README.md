@@ -1,7 +1,10 @@
 # Crossroads Landscaping Tycoon — store listing drafts
-**Version:** 1.9.0 (build 13; game patch 1.9.0.12). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
+**Version:** 1.9.0 (build 14; game patch 1.9.0.13). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
 
 ## Draft listing
+- Developer: VANZ-A Game Design (display name subject to store account registration).
+- Studio brand asset: [approved VANZ-A logo](../assets/vanz-a-logo.webp), optimized for local loading without changing the artwork. Keep the original studio identity on marketing material; the app icon remains Crossroads-specific.
+- Marketing credit: Developed by VANZ-A Game Design.
 - Name: Crossroads Landscaping Tycoon (29 characters)
 - Subtitle / short description: Build your landscaping empire.
 - Category: Games / Simulation

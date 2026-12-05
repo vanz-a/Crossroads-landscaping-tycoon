@@ -25,6 +25,18 @@ const configs=[
     const page=await context.newPage(),errors=[];
     page.on('pageerror',err=>errors.push(err.message));
     await page.goto(url,{waitUntil:'domcontentloaded'});
+    assert(await page.locator('#studioSplash').isVisible());
+    assert(await page.locator('#studioSplash img').evaluate(n=>n.complete&&n.naturalWidth===900||!n.complete));
+    await page.locator('#studioSplash img').evaluate(n=>n.decode());
+    assert(await page.locator('#crossroadsLoading').isHidden());
+    if(process.env.BRANDING_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/studio-'+theme+'.png'});
+    await page.waitForFunction(()=>document.querySelector('#loadingScreen').dataset.stage==='game');
+    assert(await page.locator('#studioSplash').isHidden());assert(await page.locator('#crossroadsLoading').isVisible());
+    assert(await page.locator('#crossroadsLoading').evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1}));
+    assert.equal(await page.locator('#loadingPercent').textContent(),'100%');
+    if(process.env.BRANDING_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/crossroads-title-'+theme+'.png'});
+    console.log('PASS',width+'x'+height,theme,'studio and Crossroads startup sequence');passed++;
+
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
     await page.waitForFunction(()=>document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));
     await page.locator('#tutorialSkip').evaluate(n=>n.click());
@@ -54,6 +66,11 @@ const configs=[
     assert(await page.locator('#transport').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
     if(process.env.CATALOG_SCREENSHOTS&&width===390){await page.locator('#transport').evaluate(n=>n.scrollIntoView());await page.screenshot({path:'/tmp/catalog-transport-'+theme+'.png'})}
     await page.locator('[data-panel="4"]').evaluate(n=>n.click());
+    await page.locator('#developerAbout').evaluate(n=>n.open=true);
+    assert.match(await page.locator('#developerAbout').textContent(),/Developed by VANZ-A Game Design/);
+    assert(await page.locator('#developerAbout img').evaluate(async n=>{await n.decode();return n.naturalWidth===900}));
+    assert(await page.locator('#developerAbout').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+    await page.locator('#developerAbout').evaluate(n=>n.open=false);
     await page.locator('#reportProblem').evaluate(n=>n.open=true);
     await page.locator('#reportNotes').fill('QA diagnostic');
     await page.locator('#previewReport').click();

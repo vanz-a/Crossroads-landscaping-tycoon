@@ -10,8 +10,8 @@ assert.match(read('android/app/build.gradle'),/versionName "1.9.0"/);assert.matc
 const source=read('index.html');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
 let revision=1;
 const server=require('./server.cjs')((file,body)=>{
- if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.0.12'","CACHE_VERSION = '1.9.0-test-update'"));
- if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('Automatic Work Pause & Resume','Test update ready'));
+ if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.0.13'","CACHE_VERSION = '1.9.0-test-update'"));
+ if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('Developer Branding','Test update ready'));
  return body;
 });
 (async()=>{
@@ -26,17 +26,17 @@ const server=require('./server.cjs')((file,body)=>{
  await p.goto(url);await ready();await p.waitForFunction(()=>navigator.serviceWorker.controller);
  await p.locator('#tutorialSkip').evaluate(n=>n.click());await p.locator('[data-panel="4"]').evaluate(n=>n.click());
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.waitForFunction(()=>document.querySelector('#appStatus').textContent.includes('Ready for offline play'));
- const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.0.12')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));pass('Real service worker precaches offline game and 3D renderer');
+ const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.0.13')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
  await p.locator('#saveRecovery').evaluate(n=>n.open=true);await p.locator('#saveNow').evaluate(n=>n.click());
  let save=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert(save.company);
- await c.setOffline(true);await p.reload();await ready();
+ await c.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#studioSplash img').evaluate(n=>n.decode());assert(await p.locator('#studioSplash img').evaluate(n=>n.naturalWidth===900));await ready();pass('Approved developer brand artwork loads fully offline');
  let offlineSave=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(offlineSave.company.money,save.company.money);pass('Offline reload retains progress and WebGL');
  await p.locator('[data-panel="4"]').evaluate(n=>n.click());await p.locator('#saveRecovery').evaluate(n=>n.open=true);
  let download=p.waitForEvent('download');await p.locator('#exportSave').evaluate(n=>n.click());let d=await download;assert(d.suggestedFilename().endsWith('.json'));assert.equal(JSON.parse(fs.readFileSync(await d.path(),'utf8')).company.money,save.company.money);pass('Real offline save export');
  await c.setOffline(false);revision=2;
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.locator('#checkAppUpdate').evaluate(n=>n.click());await p.waitForFunction(()=>!document.querySelector('#applyAppUpdate').hidden);
- assert.match(await p.locator('.brand p').textContent(),/Automatic Work Pause & Resume/);
- await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/Automatic Work Pause & Resume/);pass('Update waits without interrupting gameplay');
+ assert.match(await p.locator('.brand p').textContent(),/Developer Branding/);
+ await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/Developer Branding/);pass('Update waits without interrupting gameplay');
  // Simulate denied storage on the live page, then restore it and retry.
  await p.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('QA denied')}});
  await p.locator('#applyAppUpdate').evaluate(n=>n.click());assert.match(await p.locator('#appStatus').textContent(),/postponed/);

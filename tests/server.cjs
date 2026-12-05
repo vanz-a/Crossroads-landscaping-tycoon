@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const root=path.resolve(__dirname,'..');
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain'};
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain'};
 function serve(transform=(file,body)=>body){
  return http.createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),rel=url.pathname.replace(/^\/crossroads\//,'/').replace(/^\//,'')||'index.html';
