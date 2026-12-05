@@ -94,7 +94,7 @@ const configs=[
     if(width===390){
      {
       const fresh={speed:1,width:1,efficiency:1,durability:1,fuel:100,wear:0},base={size:'Small',w:400,h:260,time:110,tags:'drive walk hill pool trees garden fence',hill:true,seed:1,visits:0,revenue:0,acquired:'2026-11-01',fixedPrice:true};
-      const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:1,hq:0,welcomed:true,tutorial:{step:7},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh}}},ui:{quality:'low'}};
+      const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:1,hq:0,welcomed:true,tutorial:{step:7},cosmetics:{seeds:1000},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh}}},ui:{quality:'low'}};
       await page.addInitScript(f=>{localStorage.clear();localStorage.setItem('crossroads-snapshot-v1',JSON.stringify(f))},fixture);
       // Test-only read access to the actual camera zoom, without changing shipping code.
       await page.route('**/crossroads/',async route=>{const response=await route.fetch();const body=(await response.text()).replace(/\}\)\(\);\s*<\/script>\s*<\/body>/,()=> 'window.qaZoom=()=>immersiveZoom;})();</script></body>');await route.fulfill({response,body})});
@@ -124,6 +124,27 @@ const configs=[
       if(process.env.SURFACE_SCREENSHOTS)await sp.screenshot({path:'/tmp/snow-'+theme+'.png'});
       assert.match(await sp.locator('#renderStatus').textContent(),/WebGL 3D active/);assert.deepEqual(seasonErrors,[]);
       console.log('PASS',width+'x'+height,theme,'real irrigation and snow clearing');passed++;
+      // Exercise actual menu controls and verify the persistent HQ name and logo fit mobile viewports.
+      await sp.locator('[data-panel="4"]').evaluate(n=>n.click());
+      for(const [kind,values] of [['skin',['warm','light','tan','deep']],['hair',['cap','short','blond','long']],['hat',['none','sun','red','glasses']]]){
+       for(const value of values){const b=sp.locator('#personalShop [data-pk="'+kind+'"][data-pv="'+value+'"]');await b.evaluate(n=>n.click());assert.equal(await b.getAttribute('aria-pressed'),'true')}
+      }
+      assert.equal(await sp.locator('#personalShop [data-pv="long"] svg circle').first().getAttribute('fill'),'#825437');
+      await sp.locator('[data-panel="2"]').evaluate(n=>n.click());const companyName='Alex Crossroads Landscaping and More';
+      await sp.locator('#personalName').fill(companyName);await sp.locator('#saveName').evaluate(n=>n.click());
+      for(const [kind,values] of [['uniform',['classic','navy','crimson','cream']],['logo',['leaf','tree','sun','mountain']],['decor',['plain','flowers','trees','sign']]]){
+       for(const value of values){const b=sp.locator('#companyCustom [data-pk="'+kind+'"][data-pv="'+value+'"]');await b.evaluate(n=>n.click());assert.equal(await b.getAttribute('aria-pressed'),'true')}
+      }
+      await sp.locator('#visitHQCompany').evaluate(n=>n.click());
+      const branding=async()=>{assert(await sp.locator('#hqBrand').isVisible());assert.equal(await sp.locator('#hqBrandName').textContent(),companyName);assert.equal(await sp.locator('#hqBrandLogo').textContent(),'⛰️');assert(await sp.locator('#hqBrand').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert(await sp.locator('#hqBrandName').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert.match(await sp.locator('#renderStatus').textContent(),/WebGL 3D active/)};
+      await branding();await sp.waitForTimeout(300);if(process.env.HQ_SCREENSHOTS)await sp.screenshot({path:'/tmp/hq-sign-'+theme+'.png'});
+      await sp.locator('#hqDoor').click();await branding();
+      await sp.locator('#hqDoor').click();await sp.locator('#garageDoor').click();await branding();
+      await sp.locator('#fullToggle').click();await branding();await sp.locator('#fullToggle').click();
+      await sp.locator('#hqReturn').click();assert(await sp.locator('#hqBrand').isHidden());
+      const savedAppearance=await sp.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company.personal);assert.equal(savedAppearance.skin,'deep');assert.equal(savedAppearance.hair,'long');assert.equal(savedAppearance.hat,'glasses');assert.equal(savedAppearance.uniform,'cream');assert.equal(savedAppearance.decor,'sign');
+      assert.deepEqual(seasonErrors,[]);console.log('PASS',theme,'all appearance controls and persistent HQ branding in grounds, office, garage and fullscreen');passed++;
+
      }
     }
 

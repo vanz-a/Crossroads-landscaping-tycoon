@@ -7,7 +7,7 @@ const makeFixture=()=>({schema:1,company:{money:500000,savedAt:1700000000000,job
 function environment(html,fixture=makeFixture(),withThree=true,denied=false){
  const {window,document}=parseHTML(html),storage=new Map(fixture?[[primary,JSON.stringify(fixture)]]:[]),frames=new Map(),timeouts=[],intervals=[];
  let time=1700000000000,clock=100,id=0,draws=0,renderInfo=null,renderedScene=null,suspended=false,reloads=0,answer=true,storageDenied=denied;const fallbackColors=new Set();
- const fakeContext=new Proxy({canvas:null,fill(){if(!withThree)fallbackColors.add(this.fillStyle)},measureText:()=>({width:20}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>k in o?o[k]:()=>{}});
+ const fakeContext=new Proxy({canvas:null,fill(){if(!withThree)fallbackColors.add(this.fillStyle)},fillRect(){if(!withThree)fallbackColors.add(this.fillStyle)},measureText:()=>({width:20}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>k in o?o[k]:()=>{}});
  window.HTMLCanvasElement.prototype.getContext=function(){return fakeContext};
  for(const [k,v] of [['clientWidth',390],['clientHeight',500],['offsetWidth',390],['offsetHeight',500]])Object.defineProperty(window.HTMLElement.prototype,k,{configurable:true,get:()=>v});
  window.HTMLElement.prototype.getBoundingClientRect=function(){return {x:0,y:0,left:0,top:0,width:390,height:400,right:390,bottom:400}};
@@ -208,5 +208,38 @@ test('only two simultaneous touch contacts change camera zoom; cancellation and 
  fire('pointercancel',2,220,100);fire('pointermove',1,80,100);assert.equal(t.zoom,z2);fire('pointerup',1,80,100);
  fire('pointerdown',4,100,100,'mouse');fire('pointerdown',5,200,100,'mouse');fire('pointermove',5,250,100,'mouse');assert.equal(t.zoom,z2);
  assert.match(source,/html,body\{overscroll-behavior:none;touch-action:manipulation/);
+});
+function personalClick(e,k,v){const b=e.document.querySelector('[data-pk="'+k+'"][data-pv="'+v+'"]');assert(b);b.click();assert.equal(e.t.personal[k],v)}
+function namedCount(scene,name){let count=0;scene.traverse(o=>{if(o.name===name)count++});return count}
+test('all headquarters decorations are distinct actual world models, at all four HQ stages, and purchased upgrades do not double-charge',()=>{
+ const e=environment(source,rich()),t=e.t;t.cosmetics.seeds=1000;e.timeouts.at(-1)();t.visitHQ();
+ for(let stage=0;stage<4;stage++){t.biz.hq=stage;for(const [decor,cost,name,count] of [['plain',0,'hq-standard-shrub',2],['flowers',25,'hq-flower',24],['trees',40,'hq-shade-tree-trunk',2],['sign',60,'hq-tall-sign-post',2]]){
+ const before=t.cosmetics.seeds;personalClick(e,'decor',decor);assert.equal(t.cosmetics.seeds,before-(stage===0?cost:0));t.draw();
+ const d=e.scene.getObjectByName('hq-decoration');assert(d&&d.userData.decor===decor);assert.equal(namedCount(d,name),count);
+ assert(e.scene.getObjectByName('hq-company-fascia'));assert.equal(!!d.getObjectByName('hq-tall-sign'),decor==='sign');if(decor==='sign'){const tall=d.getObjectByName('hq-tall-sign');assert(tall.position.y>4);assert(tall.userData.companyName===t.personal.name);assert(tall.position.z>e.scene.getObjectByName('hq-company-fascia').position.z);assert(d.getObjectByName('hq-tall-sign-back'))}
+ if(decor!=='flowers')assert.equal(namedCount(d,'hq-flower'),0);if(decor!=='trees')assert.equal(namedCount(d,'hq-shade-tree-trunk'),0);
+ }}
+ t.save();const r=environment(source,JSON.parse(e.storage.get(primary)));assert.equal(r.t.personal.decor,'sign');assert.deepEqual(Array.from(r.t.personal.owned.decor),['flowers','trees','sign']);r.timeouts.at(-1)();r.t.visitHQ();r.t.draw();assert(r.scene.getObjectByName('hq-tall-sign'));
+});
+test('permanent company name and all four logos update every HQ and garage sign and stay visible during travel',()=>{
+ const e=environment(source,rich()),t=e.t;t.cosmetics.seeds=1000;e.timeouts.at(-1)();t.visitHQ();personalClick(e,'decor','sign');el(e,'personalName').value='A Very Long Crossroads Landscaping Name';click(e,'saveName');const name=t.personal.name;
+ for(const [id,emoji] of [['leaf','🌿'],['tree','🌳'],['sun','☀️'],['mountain','⛰️']]){personalClick(e,'logo',id);t.draw();for(const sign of ['hq-company-fascia','hq-company-back','hq-tall-sign','hq-tall-sign-back','garage-company-fascia']){const o=e.scene.getObjectByName(sign);assert(o,sign);assert.equal(o.userData.companyName,name);assert.equal(o.userData.companyLogo,id)}
+ assert.equal(el(e,'hqBrandName').textContent,name);assert.equal(el(e,'hqBrandLogo').textContent,emoji);assert(!el(e,'hqTravelBar').hidden);click(e,'hqDoor');t.draw();const inside=e.scene.getObjectByName('hq-company-interior');assert.equal(inside.userData.companyName,name);assert.equal(inside.userData.companyLogo,id);assert(!el(e,'hqTravelBar').hidden);click(e,'hqDoor');click(e,'garageDoor');t.draw();assert.equal(e.scene.getObjectByName('garage-company-interior').userData.companyLogo,id);assert(!el(e,'hqTravelBar').hidden);click(e,'garageDoor')}
+ t.save();const r=environment(source,JSON.parse(e.storage.get(primary)));assert.equal(r.t.personal.name,name);assert.equal(r.t.personal.logo,'mountain');t.leaveHQ();assert(el(e,'hqTravelBar').hidden);
+});
+test('all 16 hair and skin tone combinations appear on the job-site and HQ avatar, including in garage, with unique hair silhouettes',()=>{
+ const e=environment(source,rich()),t=e.t;e.timeouts.at(-1)();const tones={warm:0xe9b58c,light:0xf5d0ae,tan:0xc58c60,deep:0x825437},hair={cap:[0xdde8c8,'cap-brim'],short:[0x493125,'short-sideburn'],blond:[0xd6ad55,'blond-sweep'],long:[0x302522,'long-back']};
+ const model=(actor,skin,style)=>{assert(actor);assert.equal(actor.getObjectByName('operator-head').material.color.getHex(),tones[skin]);for(let i=0;i<2;i++)assert.equal(actor.getObjectByName('operator-arm-'+i).material.color.getHex(),tones[skin]);assert.equal(actor.getObjectByName('operator-hair').material.color.getHex(),hair[style][0]);const details=actor.getObjectByName('operator-hair-detail');assert.equal(details.userData.style,style);assert(details.getObjectByName(hair[style][1]));};
+ for(const skin of Object.keys(tones)){personalClick(e,'skin',skin);for(const style of Object.keys(hair)){personalClick(e,'hair',style);t.draw();model(e.scene.getObjectByName('player-actor'),skin,style);t.visitHQ();t.draw();model(e.scene.getObjectByName('hq-player-actor'),skin,style);click(e,'garageDoor');t.draw();model(e.scene.getObjectByName('hq-player-actor'),skin,style);t.leaveHQ();t.draw()}}
+ assert.equal(e.document.querySelector('[data-pv="long"] svg circle').getAttribute('fill'),'#825437');t.save();const r=environment(source,JSON.parse(e.storage.get(primary)));r.timeouts.at(-1)();r.t.draw();model(r.scene.getObjectByName('player-actor'),'deep','long');
+});
+test('all uniform colors and accessories appear on job and HQ models, including riding pose and all graphics presets',()=>{
+ const e=environment(source,rich()),t=e.t;t.cosmetics.seeds=1000;e.timeouts.at(-1)();gearClick(e,'tractor');personalClick(e,'skin','tan');personalClick(e,'hair','long');
+ const colors={classic:0x328e68,navy:0x345b91,crimson:0xb33b43,cream:0xe9d8b4},hat={none:0,sun:2,red:2,glasses:2};for(const [i,mode] of ['low','medium','high','auto'].entries()){t.setMode(mode);const uniform=Object.keys(colors)[i],accessory=Object.keys(hat)[i];personalClick(e,'uniform',uniform);personalClick(e,'hat',accessory);t.draw();let a=e.scene.getObjectByName('player-actor');assertSeated(a);assert.equal(a.getObjectByName('operator-uniform').material.color.getHex(),colors[uniform]);assert.equal(a.getObjectByName('operator-accessory').children.length,hat[accessory]);t.visitHQ();t.draw();a=e.scene.getObjectByName('hq-player-actor');assert.equal(a.getObjectByName('operator-uniform').material.color.getHex(),colors[uniform]);assert.equal(a.getObjectByName('operator-accessory').children.length,hat[accessory]);assert.equal(a.getObjectByName('operator-leg-0').rotation.x,0);t.leaveHQ()}
+ t.save();const r=environment(source,JSON.parse(e.storage.get(primary)));assert.equal(r.t.personal.uniform,'cream');assert.equal(r.t.personal.hat,'glasses')
+});
+test('2D fallback honors all four skin tones, hair and uniforms at jobs and headquarters plus each HQ decoration',()=>{
+ const e=environment(source,rich(),false),t=e.t;t.cosmetics.seeds=1000;const colors=['#e9b58c','#f5d0ae','#c58c60','#825437'],hair=['#dde8c8','#493125','#d6ad55','#302522'],uniform=['#328e68','#345b91','#b33b43','#e9d8b4'];
+ for(let i=0;i<4;i++){personalClick(e,'skin',['warm','light','tan','deep'][i]);personalClick(e,'hair',['cap','short','blond','long'][i]);personalClick(e,'uniform',['classic','navy','crimson','cream'][i]);e.fallbackColors.clear();t.draw();for(const c of [colors[i],hair[i],uniform[i]])assert(e.fallbackColors.has(c),c);t.visitHQ();personalClick(e,'decor',['plain','flowers','trees','sign'][i]);e.fallbackColors.clear();t.draw();for(const c of [colors[i],hair[i],uniform[i],['#397a45','#e95b9a','#397a45','#244b3b'][i]])assert(e.fallbackColors.has(c),c);assert(!el(e,'hqTravelBar').hidden);t.leaveHQ()}
 });
 console.log('GAME:',pass,'passed,',fail,'failed');if(fail)process.exitCode=1;
