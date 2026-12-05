@@ -29,7 +29,7 @@ function environment(html,fixture=makeFixture(),withThree=true,denied=false){
  const ctx=vm.createContext({window,document,navigator:{userAgent:'QA Browser',platform:'Test device'},matchMedia:()=>({matches:true}),devicePixelRatio:2,performance:{now:()=>clock},Date:fakeDate,localStorage:{getItem:k=>{if(storageDenied)throw Error('denied');return storage.get(k)??null},setItem:(k,v)=>{if(storageDenied)throw Error('denied');storage.set(k,v)}},requestAnimationFrame:f=>(frames.set(++id,f),id),cancelAnimationFrame:i=>frames.delete(i),setTimeout:(f,d)=>(timeouts.push(f),++id),clearTimeout(){},setInterval:(f,d)=>(intervals.push(f),++id),clearInterval(){},ResizeObserver:class{observe(){}},location:{reload(){reloads++}},confirm:()=>answer,alert(){},console,Math,URL,Blob});
  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(t=>t.trim());
  // Test-only access to the actual in-scope functions; not included in game.
- scripts[scripts.length-1]=scripts.at(-1).replace(/\}\)\(\);\s*$/,()=>`window.__test={state,biz,crew,workers,contracts,eq,settings,dispatch,advanceCrew,setupGrass,draw,updateHUD,work,snapshot,save:()=>persist(),get engine(){return engine},setMode(q){settings.quality=q},get crewGross(){return crewGross},get crewPayroll(){return crewPayroll},runOffline,targetFPS,effectiveQuality,shouldFrame,performanceTick,resetFrameClock,pauseGame,resumeGame,grassAt,visitGrass,cutGrass,get cutCount(){return cutCount},get hiddenSince(){return hiddenSince},get autoQuality(){return autoQuality},tutorial,tutorialAdvance,simulateFrame,condition,selectPanel,begin,autoEquip,gearScore,gearFactor,gear,crewRate,crewDuration,crewLevel,renderCrew,services,service,buyContract,newContract,scaled,eligible,playableContract,dropContract,refreshContracts,offers,visitHQ,hqAction,openBooth,closeBooth,leaveHQ,renderRewards,rewards,growth,cosmetics,personal,validSnapshot,diagnosticReport,refreshGear,get property(){return property},get hqVisit(){return hqVisit},get openBoothIndex(){return openBoothIndex},};})();`);
+ scripts[scripts.length-1]=scripts.at(-1).replace(/\}\)\(\);\s*$/,()=>`window.__test={state,biz,crew,workers,contracts,eq,settings,truckStage,trailerStage,dispatch,advanceCrew,setupGrass,draw,updateHUD,work,snapshot,save:()=>persist(),get engine(){return engine},setMode(q){settings.quality=q},get crewGross(){return crewGross},get crewPayroll(){return crewPayroll},runOffline,targetFPS,effectiveQuality,shouldFrame,performanceTick,resetFrameClock,pauseGame,resumeGame,grassAt,visitGrass,cutGrass,get cutCount(){return cutCount},get hiddenSince(){return hiddenSince},get autoQuality(){return autoQuality},tutorial,tutorialAdvance,simulateFrame,condition,selectPanel,begin,autoEquip,gearScore,gearFactor,gear,crewRate,crewDuration,crewLevel,renderCrew,services,service,buyContract,newContract,scaled,eligible,playableContract,dropContract,refreshContracts,offers,visitHQ,hqAction,openBooth,closeBooth,leaveHQ,renderRewards,rewards,growth,cosmetics,personal,validSnapshot,diagnosticReport,refreshGear,get property(){return property},get hqVisit(){return hqVisit},get openBoothIndex(){return openBoothIndex},};})();`);
  for(const sc of scripts)vm.runInContext(sc,ctx);
  const t=window.__test;
  return {t,window,document,storage,frames,timeouts,intervals,get draws(){return draws},get info(){return renderInfo},get scene(){return renderedScene},get time(){return time},get reloads(){return reloads},set answer(v){answer=v},set storageDenied(v){storageDenied=v},advance(ms){time+=ms;clock+=ms},frame(ms=16.67){time+=ms;clock+=ms;const callbacks=[...frames.values()];frames.clear();for(const f of callbacks)f(clock)},hide(){suspended=true;document.dispatchEvent(new window.Event('visibilitychange'))},show(){suspended=false;document.dispatchEvent(new window.Event('visibilitychange'))}};
@@ -94,4 +94,33 @@ test('employee riding mower uses a seat and restores walking when reassigned',()
  w.employee.gear='push';e.t.draw();const actor=e.scene.getObjectByName('employee-actor');assertWalking(actor);assert(!actor.getObjectByName('rider-seat'));
 });
 test('2D fallback can render all riding mowers, then switch back to push',()=>{const e=environment(source,rich(),false);for(const id of [...rideIds,'push','self']){e.t.eq.selected=id;e.t.draw();assert.equal(e.t.engine,null)}});
+
+function transportFixture(){const f=rich();for(const k of ['truck','worktruck','fleet','trailer','bigtrailer'])delete f.equipment.owned[k];return f}
+function companyModels(scene){const out=[];scene.traverse(o=>{if(o.name==='company-truck')out.push(o)});return out}
+test('truck purchases update company preview and parked 3D model through all four tiers',()=>{
+ const e=environment(source,transportFixture()),t=e.t;e.timeouts.at(-1)();
+ const initialGear=t.eq.selected,tiers=['usedtruck','truck','worktruck','fleet'],prices=[0,5000,30000,75000],lengths=[],models=[];
+ for(let i=0;i<tiers.length;i++){const id=tiers[i],cash=t.state.money;if(i){el(e,'transport').querySelector('[data-transport="'+id+'"]').click();assert.equal(t.state.money,cash-prices[i]);assert(t.eq.owned[id])}
+  t.draw();const modelsAtJob=companyModels(e.scene);assert.equal(modelsAtJob.length,1);const truck=modelsAtJob[0];models.push(truck);assert.equal(truck.userData.truckTier,id);assert.equal(t.truckStage(),id);
+  assert.equal(el(e,'hqPreview').querySelector('[data-truck]').getAttribute('data-truck'),id);assert.equal(el(e,'transport').querySelectorAll('svg.transport-thumb').length,4);
+  lengths.push(truck.getObjectByName('truck-body').geometry.parameters.depth);assert.equal(truck.children.filter(x=>x.name==='truck-wheel').length,id==='fleet'?6:4);
+  if(id==='worktruck'||id==='fleet')assert(truck.getObjectByName('truck-toolbox'));if(id==='fleet')assert(truck.getObjectByName('fleet-rack'));
+ }
+ assert.equal(new Set(models).size,4);assert(lengths.every((x,i)=>i===0||x>lengths[i-1]));assert.equal(t.eq.selected,initialGear);
+});
+test('fleet upgrade and paint propagate to HQ, job truck and menu, and save reload retains ownership',()=>{
+ const f=transportFixture();f.equipment.owned.fleet={...f.equipment.owned.push};const e=environment(source,f),t=e.t;e.timeouts.at(-1)();
+ t.cosmetics.seeds=100;const paint=e.document.querySelector('[data-pk="vehicle"][data-pv="ocean"]');assert(paint);paint.click();t.draw();
+ assert.equal(companyModels(e.scene)[0].getObjectByName('truck-body').material.color.getHex(),0x3498db);
+ assert.match(el(e,'hqPreview').innerHTML,/#3498db/);assert.match(el(e,'transport').innerHTML,/#3498db/);
+ t.visitHQ();t.draw();const trucks=companyModels(e.scene);assert.equal(trucks.length,2);assert(trucks.every(m=>m.userData.truckTier==='fleet'&&m.getObjectByName('truck-body').material.color.getHex()===0x3498db));
+ t.save();const reloaded=environment(source,JSON.parse(e.storage.get(primary)));assert.equal(reloaded.t.truckStage(),'fleet');assert.equal(reloaded.t.personal.vehicle,'ocean');
+});
+test('commercial trailer remains parked behind truck and loads track job completion',()=>{
+ const f=transportFixture();f.equipment.owned.truck={...f.equipment.owned.push};f.equipment.owned.bigtrailer={...f.equipment.owned.push};const e=environment(source,f),t=e.t;e.timeouts.at(-1)();t.draw();const job=e.scene.getObjectByName('job-transport'),truck=job.getObjectByName('company-truck'),trailer=job.getObjectByName('company-trailer');assert(trailer);assert(trailer.position.z<truck.position.z);assert.equal(trailer.userData.trailerTier,'bigtrailer');assert.equal(t.trailerStage(),'bigtrailer');
+ for(const g of t.state.grass.slice(0,20))t.cutGrass(g);t.draw();for(const g of [truck,trailer]){const load=g.getObjectByName('transport-load');assert(load.visible);assert(Math.abs(load.scale.y-t.cutCount/t.state.grass.length)<1e-9);assert(Math.abs(load.position.y-load.userData.height*load.scale.y/2-load.userData.floor)<1e-9)}
+});
+test('2D transport fallback renders each tier and owned trailer without errors',()=>{
+ const e=environment(source,transportFixture(),false);for(const id of ['usedtruck','truck','worktruck','fleet']){e.t.eq.owned[id]={...e.t.eq.owned.push};e.t.eq.owned.bigtrailer={...e.t.eq.owned.push};e.t.draw();assert.equal(e.t.truckStage(),id)}
+});
 console.log('GAME:',pass,'passed,',fail,'failed');if(fail)process.exitCode=1;
