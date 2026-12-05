@@ -45,8 +45,28 @@ const configs=[
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
     assert.equal(saved.ui.batterySaver,true);
     assert.equal(saved.ui.performanceMonitor,true);
+    await page.locator('#visitHQCompany').evaluate(n=>n.click());
+    await page.locator('#garageDoor').click();
+    await page.waitForFunction(()=>document.querySelector('#hqLocation').textContent==='Vehicle collection garage');
+    assert.match(await page.locator('#garageCollection').textContent(),/Collection 2\/21/);
+    await page.locator('#garageCollection').click();
+    assert.equal(await page.locator('#garageList article').count(),21);
+    assert.equal(await page.locator('#garageList article[data-owned="true"]').count(),2);
+    assert(await page.locator('#garageOverlay').isVisible());
+    if(process.env.GARAGE_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/garage-list-'+theme+'.png'});
+    await page.locator('#garageClose').click();
+    if(process.env.GARAGE_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/garage-interior-'+theme+'.png'});
+    await page.keyboard.down('ArrowUp');await page.waitForTimeout(350);await page.keyboard.up('ArrowUp');
+    await page.locator('#garageDoor').click();
+    assert.match(await page.locator('#hqLocation').textContent(),/Grounds/);
+    if(process.env.GARAGE_SCREENSHOTS&&width===1280)await page.screenshot({path:'/tmp/garage-exterior-'+theme+'.png'});
+    await page.locator('#hqDoor').click();
+    assert.match(await page.locator('#hqLocation').textContent(),/Interior/);
+    await page.locator('#hqReturn').click();
+    assert(await page.locator('#hqTravelBar').isHidden());
+    assert.match(await page.locator('#renderStatus').textContent(),/WebGL 3D active/);
     assert.deepEqual(errors,[]);
-    console.log('PASS',width+'x'+height,theme,'WebGL, graphics, diagnostics, save');passed++;
+    console.log('PASS',width+'x'+height,theme,'WebGL, graphics, diagnostics, save, collection garage');passed++;
    }finally{await browser.close()}
   }
   console.log('BROWSER:',passed,'passed');
