@@ -165,7 +165,7 @@ html[data-theme] #touchMow.booth-ready{background:#b48730!important;color:#101b1
 </head>
 <body><div id="feedbackFlash" aria-hidden="true"></div><div id="loadingScreen" role="status"><div id="loadingLogo">🌿</div><h2 id="loadingName">Crossroads Landscaping Tycoon</h2><progress id="loadingMeter" max="100" value="5"></progress><p id="loadingPhase">Reading game files…</p><p id="loadingTip">Tip: hire employees to earn while you work.</p></div><script>window.crossroadsBoot=function(p,t){const m=document.getElementById('loadingMeter');m.value=p;document.getElementById('loadingPhase').textContent=t};window.crossroadsTips=setInterval(()=>{const a=['Tip: employees can work while you visit HQ.','Tip: daily objectives are optional.','Tip: seasonal contracts offer different rewards.'];document.getElementById('loadingTip').textContent=a[Math.floor(Date.now()/2200)%a.length]},2200);</script>
   <div id="rewardToast" role="status"></div><main class="wrap">
-    <header class="top"><div class="brand"><div class="logo" id="companyLogo" aria-hidden="true">🌿</div><div><h1 id="companyNameDisplay">Crossroads Landscaping Tycoon</h1><p>V1.8.5.0.1 · Adaptive Interface</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div><div class="seed-wallet" title="Cosmetic seeds">🌱 <span id="seedCount">0</span></div></header>
+    <header class="top"><div class="brand"><div class="logo" id="companyLogo" aria-hidden="true">🌿</div><div><h1 id="companyNameDisplay">Crossroads Landscaping Tycoon</h1><p>V1.8.5.0.2 · Save Recovery Repairs</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div><div class="seed-wallet" title="Cosmetic seeds">🌱 <span id="seedCount">0</span></div></header>
     <div class="layout">
       <section class="game" aria-label="Game area">
         <div id="tutorialBox" hidden><strong id="tutorialTitle"></strong><div id="tutorialText"></div><div id="tutorialProgress"></div><button class="btn" id="tutorialNext">Continue</button> <button class="btn" id="tutorialSkip">Skip tutorial</button></div><div id="hqTravelBar" hidden><strong id="hqLocation"></strong> <button class="btn" id="hqDoor">Enter building</button> <button class="btn" id="hqManage">Company</button> <button class="btn" id="hqReturn">Return to job</button><div id="hqHint" aria-live="polite"></div></div><div class="canvasbox"><div id="equippedBadge" aria-live="polite"></div><canvas id="game3d" aria-label="3D landscaping world"></canvas><canvas id="game" width="800" height="480" aria-label="Top-down lawn. Move with WASD or arrow keys and hold Space to mow."></canvas>
@@ -190,11 +190,66 @@ html[data-theme] #touchMow.booth-ready{background:#b48730!important;color:#101b1
   const W=800,H=480,cell=20,cols=30,rows=18,lawn={x:100,y:80,w:600,h:360};
   const saveKey='crossroads-snapshot-v1',backupKey='crossroads-backups-v1';let recoveryMessage='',lastBackup=0,lastSaved=0,saveReady=false;
 function readJSON(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}}
-function object(v){return !!v&&typeof v==='object'&&!Array.isArray(v)}
-function validSnapshot(v){return object(v)&&v.schema===1&&object(v.company)&&Number.isFinite(v.company.money)&&v.company.money>=0&&Number.isFinite(v.company.savedAt)&&(!v.company.portfolio||Array.isArray(v.company.portfolio)&&v.company.portfolio.every(c=>object(c)&&Number.isFinite(c.id)&&typeof c.surname==='string'))&&(!v.company.crew||Array.isArray(v.company.crew)&&v.company.crew.every(object))&&(!v.equipment||object(v.equipment.owned)&&object(v.equipment.owned.push)&&Object.values(v.equipment.owned).every(g=>object(g)&&['speed','width','efficiency','durability','fuel','wear'].every(k=>Number.isFinite(g[k]))))&&(!v.ui||object(v.ui))&&(!v.polish||object(v.polish))}
+// Validate saved structures before any game state is initialized. Missing legacy
+// sections still use the existing defaults; a present but malformed section does not.
+function object(v){return !!v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).some(k=>['__proto__','constructor','prototype'].includes(k))}
+const nonnegative=v=>Number.isFinite(v)&&v>=0;
+const count=v=>Number.isSafeInteger(v)&&v>=0;
+const positive=v=>Number.isFinite(v)&&v>0;
+const string=v=>typeof v==='string';
+const flag=v=>typeof v==='boolean';
+const legacyFlag=v=>flag(v)||v===0||v===1;
+const nullable=check=>v=>v===null||check(v);
+const optional=(v,k,check)=>!Object.prototype.hasOwnProperty.call(v,k)||check(v[k]);
+const fields=(v,checks)=>object(v)&&Object.entries(checks).every(([k,check])=>optional(v,k,check));
+const arrayOf=check=>v=>Array.isArray(v)&&v.every(check);
+const mapOf=check=>v=>object(v)&&Object.values(v).every(check);
+const timestamp=v=>nonnegative(v)&&v<=8640000000000000;
+const serviceId=v=>['mow','leaves','snow','plant','water'].includes(v);
+function validContract(c){
+  return fields(c,{service:serviceId,seed:count,acquired:string,lastVisit:nullable(string),droppedAt:nullable(string),hill:flag,fixedPrice:flag,commercial:flag,
+    visitLog:arrayOf(v=>object(v)&&count(v.number)&&string(v.at)&&nonnegative(v.earned))})
+    &&count(c.id)&&c.id>0&&string(c.surname)&&['Small','Medium','Large'].includes(c.size)
+    &&positive(c.w)&&positive(c.h)&&nonnegative(c.pay)&&positive(c.time)&&string(c.tags)&&count(c.visits)&&nonnegative(c.revenue);
+}
+function validCrew(e){
+  return fields(e,{specialty:v=>v==='all'||serviceId(v),manual:string,job:nullable(count),gear:nullable(string)})
+    &&['xp','speed','efficiency','handling','progress'].every(k=>nonnegative(e[k]));
+}
+function validDaily(d){
+  return object(d)&&string(d.day)&&mapOf(nonnegative)(d.base)&&Array.isArray(d.targets)
+    &&d.targets.every(t=>Array.isArray(t)&&t.length===2&&['jobs','tiles','revenue'].includes(t[0])&&positive(t[1])&&nonnegative(d.base[t[0]]))
+    &&arrayOf(count)(d.claimed);
+}
+function validSnapshot(v){
+  if(!object(v)||v.schema!==1||!object(v.company))return false;
+  const c=v.company;
+  return nonnegative(c.money)&&timestamp(c.savedAt)
+    &&fields(c,{speed:legacyFlag,wide:legacyFlag,welcomed:flag,jobs:count,xp:nonnegative,workers:count,contracts:count,hq:x=>count(x)||flag(x),hqVersion:count,day:count,
+      portfolio:arrayOf(validContract),crew:arrayOf(validCrew),
+      cosmetics:x=>fields(x,{seeds:count,ui:string,mower:string,owned:o=>mapOf(arrayOf(string))(o)&&arrayOf(string)(o.ui)&&arrayOf(string)(o.mower)}),
+      personal:x=>fields(x,{name:string,skin:string,hair:string,uniform:string,hat:string,vehicle:string,logo:string,decor:string,owned:mapOf(arrayOf(string))}),
+      rewards:x=>fields(x,{claimed:mapOf(flag),daily:nullable(validDaily),loginDay:string,loginCount:count,tiles:count,seedsFound:count,tips:count,events:count}),
+      growth:x=>fields(x,{managers:count,reputation:nonnegative,prestige:count,revenue:nonnegative,profit:Number.isFinite}),
+      tutorial:x=>fields(x,{step:n=>count(n)&&n<=7,claimed:flag,seen:mapOf(flag),tiles:count,moved:nonnegative})})
+    &&fields(v,{equipment:nullable(e=>object(e)&&mapOf(g=>object(g)&&['speed','width','efficiency','durability'].every(k=>positive(g[k]))&&nonnegative(g.fuel)&&g.fuel<=100&&nonnegative(g.wear)&&g.wear<=100)(e.owned)&&object(e.owned.push)&&optional(e,'selected',string)),
+      ui:nullable(u=>fields(u,{quality:string,joyX:Number.isFinite,joyY:Number.isFinite,mowX:Number.isFinite,mowY:Number.isFinite})),
+      polish:nullable(p=>fields(p,{musicVol:nonnegative,equipmentVol:nonnegative,environmentVol:nonnegative,haptics:flag}))});
+}
 function backups(){const a=readJSON(backupKey);return Array.isArray(a)?a.filter(validSnapshot).sort((a,b)=>b.company.savedAt-a.company.savedAt).slice(0,5):[]}
 function storeBackup(v){if(!validSnapshot(v))throw Error('Invalid backup');const a=backups();localStorage.setItem(backupKey,JSON.stringify([v,...a.filter(x=>x.company.savedAt!==v.company.savedAt)].slice(0,5)));lastBackup=Date.now()}
-function loadSnapshot(){const primary=readJSON(saveKey);if(validSnapshot(primary))return primary;const old=readJSON('crossroads-save'),legacy={schema:1,company:old,equipment:readJSON('crossroads-equipment'),ui:readJSON('crossroads-ui'),polish:readJSON('crossroads-polish')};if(validSnapshot(legacy)&&!primary){return legacy}const b=backups()[0];if(b){recoveryMessage='Recovered newest valid backup.';return b}if(validSnapshot(legacy)){recoveryMessage='Recovered legacy save.';return legacy}if(primary||old||localStorage.getItem(saveKey)||localStorage.getItem('crossroads-save'))recoveryMessage='No valid save found. Export any available backup before continuing.';return null}
+function loadSnapshot(){
+  const primaryRaw=localStorage.getItem(saveKey),primary=readJSON(saveKey);
+  if(validSnapshot(primary))return primary;
+  // A backup takes precedence over a stale pre-migration legacy save, even
+  // when the primary is missing, malformed JSON, or parses to null.
+  const b=backups()[0];
+  if(b){recoveryMessage='Recovered newest valid backup.';return b}
+  const old=readJSON('crossroads-save'),legacy={schema:1,company:old,equipment:readJSON('crossroads-equipment'),ui:readJSON('crossroads-ui'),polish:readJSON('crossroads-polish')};
+  if(validSnapshot(legacy)){if(primaryRaw!==null)recoveryMessage='Recovered legacy save.';return legacy}
+  if(primaryRaw!==null||localStorage.getItem('crossroads-save')!==null||localStorage.getItem(backupKey)!==null)recoveryMessage='No valid save found. Export any available backup before continuing.';
+  return null;
+}
 let loaded=loadSnapshot(),save=loaded?.company||{};lastSaved=save.savedAt||0;lastBackup=backups()[0]?.company.savedAt||0;
 function saveStatus(msg){const n=document.getElementById('saveStatus');if(n)n.textContent=msg||((recoveryMessage?recoveryMessage+' ':'')+'Last saved: '+(lastSaved?new Date(lastSaved).toLocaleString():'Not yet')+' · '+backups().length+'/5 backups')}
 function snapshot(){return {schema:1,company:{money:state.money,speed:state.speedBought,wide:state.wideBought,...biz,crew,rewards,growth,tutorial,portfolio:contracts,welcomed,cosmetics,personal,savedAt:Date.now()},equipment:eq,ui:settings,polish}}
