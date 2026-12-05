@@ -6,7 +6,7 @@ const primary='crossroads-snapshot-v1';
 const makeFixture=()=>({schema:1,company:{money:500000,savedAt:1700000000000,jobs:100,xp:6000,workers:50,contracts:50,hq:3,hqVersion:2,day:10,welcomed:true,tutorial:{step:7},cosmetics:{seeds:100,owned:{ui:['garden','ocean'],mower:['garden']},ui:'ocean',mower:'garden'},portfolio:Array.from({length:51},(_,i)=>({id:i+1,surname:'Test'+i,size:'Large',w:640,h:380,pay:500-i,time:180,tags:'drive walk',hill:false,seed:i+1,visits:0,revenue:0,acquired:'2026-11-01',service:'mow',fixedPrice:true})),crew:Array.from({length:50},()=>({xp:0,speed:0,efficiency:0,handling:0,specialty:'all',manual:'auto',job:null,gear:null,progress:0}))},equipment:{selected:'push',owned:Object.fromEntries(['push','worktruck','tractor'].map(k=>[k,{speed:1,width:1,efficiency:1,durability:1,fuel:100,wear:0}]))},ui:{quality:'medium'}});
 function environment(html,fixture=makeFixture(),withThree=true,denied=false){
  const {window,document}=parseHTML(html),storage=new Map(fixture?[[primary,JSON.stringify(fixture)]]:[]),frames=new Map(),timeouts=[],intervals=[];
- let time=1700000000000,clock=100,id=0,draws=0,renderInfo=null,suspended=false,reloads=0,answer=true,storageDenied=denied;
+ let time=1700000000000,clock=100,id=0,draws=0,renderInfo=null,renderedScene=null,suspended=false,reloads=0,answer=true,storageDenied=denied;
  const fakeContext=new Proxy({canvas:null,measureText:()=>({width:20}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>k in o?o[k]:()=>{}});
  window.HTMLCanvasElement.prototype.getContext=function(){return fakeContext};
  for(const [k,v] of [['clientWidth',390],['clientHeight',500],['offsetWidth',390],['offsetHeight',500]])Object.defineProperty(window.HTMLElement.prototype,k,{configurable:true,get:()=>v});
@@ -22,17 +22,17 @@ function environment(html,fixture=makeFixture(),withThree=true,denied=false){
  class Renderer {
   constructor(){this.shadowMap={};this.info={};}
   setClearColor(){} setPixelRatio(){} setSize(){} dispose(){}
-  render(scene,camera){draws++;scene.updateMatrixWorld();camera.updateMatrixWorld();let count=0,allocated=0,geometries=new Set();scene.traverse(o=>{if(o.isInstancedMesh){if(o.visible)count+=o.count;allocated+=o.instanceMatrix.count;assert(o.count<=o.instanceMatrix.count)}if(o.geometry)geometries.add(o.geometry)});renderInfo={count,allocated,geometries:geometries.size}}
+  render(scene,camera){draws++;renderedScene=scene;scene.updateMatrixWorld();camera.updateMatrixWorld();let count=0,allocated=0,geometries=new Set();scene.traverse(o=>{if(o.isInstancedMesh){if(o.visible)count+=o.count;allocated+=o.instanceMatrix.count;assert(o.count<=o.instanceMatrix.count)}if(o.geometry)geometries.add(o.geometry)});renderInfo={count,allocated,geometries:geometries.size}}
  }
  window.THREE=withThree?{...T,WebGLRenderer:Renderer}:undefined;window.devicePixelRatio=2;window.innerWidth=390;window.innerHeight=844;window.confirm=()=>answer;
  const fakeDate=class extends Date {constructor(...a){super(...(a.length?a:[time]))}static now(){return time}};
  const ctx=vm.createContext({window,document,navigator:{userAgent:'QA Browser',platform:'Test device'},matchMedia:()=>({matches:true}),devicePixelRatio:2,performance:{now:()=>clock},Date:fakeDate,localStorage:{getItem:k=>{if(storageDenied)throw Error('denied');return storage.get(k)??null},setItem:(k,v)=>{if(storageDenied)throw Error('denied');storage.set(k,v)}},requestAnimationFrame:f=>(frames.set(++id,f),id),cancelAnimationFrame:i=>frames.delete(i),setTimeout:(f,d)=>(timeouts.push(f),++id),clearTimeout(){},setInterval:(f,d)=>(intervals.push(f),++id),clearInterval(){},ResizeObserver:class{observe(){}},location:{reload(){reloads++}},confirm:()=>answer,alert(){},console,Math,URL,Blob});
  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(t=>t.trim());
  // Test-only access to the actual in-scope functions; not included in game.
- scripts[scripts.length-1]=scripts.at(-1).replace(/\}\)\(\);\s*$/,()=>`window.__test={state,biz,crew,contracts,eq,settings,dispatch,advanceCrew,setupGrass,draw,updateHUD,work,snapshot,save:()=>persist(),get engine(){return engine},setMode(q){settings.quality=q},get crewGross(){return crewGross},get crewPayroll(){return crewPayroll},runOffline,targetFPS,effectiveQuality,shouldFrame,performanceTick,resetFrameClock,pauseGame,resumeGame,grassAt,visitGrass,cutGrass,get cutCount(){return cutCount},get hiddenSince(){return hiddenSince},get autoQuality(){return autoQuality},tutorial,tutorialAdvance,simulateFrame,condition,selectPanel,begin,autoEquip,gearScore,gearFactor,gear,crewRate,crewDuration,crewLevel,renderCrew,services,service,buyContract,newContract,scaled,eligible,playableContract,dropContract,refreshContracts,offers,visitHQ,hqAction,openBooth,closeBooth,leaveHQ,renderRewards,rewards,growth,cosmetics,personal,validSnapshot,diagnosticReport,refreshGear,get property(){return property},get hqVisit(){return hqVisit},get openBoothIndex(){return openBoothIndex},};})();`);
+ scripts[scripts.length-1]=scripts.at(-1).replace(/\}\)\(\);\s*$/,()=>`window.__test={state,biz,crew,workers,contracts,eq,settings,dispatch,advanceCrew,setupGrass,draw,updateHUD,work,snapshot,save:()=>persist(),get engine(){return engine},setMode(q){settings.quality=q},get crewGross(){return crewGross},get crewPayroll(){return crewPayroll},runOffline,targetFPS,effectiveQuality,shouldFrame,performanceTick,resetFrameClock,pauseGame,resumeGame,grassAt,visitGrass,cutGrass,get cutCount(){return cutCount},get hiddenSince(){return hiddenSince},get autoQuality(){return autoQuality},tutorial,tutorialAdvance,simulateFrame,condition,selectPanel,begin,autoEquip,gearScore,gearFactor,gear,crewRate,crewDuration,crewLevel,renderCrew,services,service,buyContract,newContract,scaled,eligible,playableContract,dropContract,refreshContracts,offers,visitHQ,hqAction,openBooth,closeBooth,leaveHQ,renderRewards,rewards,growth,cosmetics,personal,validSnapshot,diagnosticReport,refreshGear,get property(){return property},get hqVisit(){return hqVisit},get openBoothIndex(){return openBoothIndex},};})();`);
  for(const sc of scripts)vm.runInContext(sc,ctx);
  const t=window.__test;
- return {t,window,document,storage,frames,timeouts,intervals,get draws(){return draws},get info(){return renderInfo},get time(){return time},get reloads(){return reloads},set answer(v){answer=v},set storageDenied(v){storageDenied=v},advance(ms){time+=ms;clock+=ms},frame(ms=16.67){time+=ms;clock+=ms;const callbacks=[...frames.values()];frames.clear();for(const f of callbacks)f(clock)},hide(){suspended=true;document.dispatchEvent(new window.Event('visibilitychange'))},show(){suspended=false;document.dispatchEvent(new window.Event('visibilitychange'))}};
+ return {t,window,document,storage,frames,timeouts,intervals,get draws(){return draws},get info(){return renderInfo},get scene(){return renderedScene},get time(){return time},get reloads(){return reloads},set answer(v){answer=v},set storageDenied(v){storageDenied=v},advance(ms){time+=ms;clock+=ms},frame(ms=16.67){time+=ms;clock+=ms;const callbacks=[...frames.values()];frames.clear();for(const f of callbacks)f(clock)},hide(){suspended=true;document.dispatchEvent(new window.Event('visibilitychange'))},show(){suspended=false;document.dispatchEvent(new window.Event('visibilitychange'))}};
 }
 let pass=0,fail=0;
 function test(label,fn){try{fn();console.log('PASS',label);pass++}catch(e){console.error('FAIL',label,e.stack);fail++}}
@@ -69,4 +69,29 @@ test('valid older preferences and malformed pathological imports',()=>{const v=r
 test('movement and mowing use fuel, increase wear and clear tiles',()=>{const e=environment(source,rich()),t=e.t;select(e,'gearChoice','push');const g=t.state.grass.find(g=>g.x>150&&g.y>200);t.state.player.x=g.x+10;t.state.player.y=g.y+10;t.state.keys.ArrowRight=true;t.state.mowHeld=true;for(let i=0;i<10;i++)e.frame(40);assert(t.gear().fuel<100);assert(t.gear().wear>0);assert(t.cutCount>0)});
 test('all five seasonal jobs complete and credit history, gross and XP',()=>{for(const [service,id,mult] of [['mow','push',1],['leaves','blower',2],['snow','snow',2.5],['plant','planter',3],['water','irrigation',4]]){const v=rich();v.company.portfolio[0].service=service;v.equipment.owned[id]={speed:1,width:1,efficiency:1,durability:1,fuel:100,wear:0};const e=environment(source,v),t=e.t;assert.equal(t.property.service,service);assert.equal(t.service(t.property)[1],mult);assert(t.gearScore(t.eq.selected,t.property)>0);const money=t.state.money,xp=t.biz.xp,c=t.contracts[0];for(const g of t.state.grass)t.cutGrass(g);e.frame(40);assert.equal(c.visits,1);assert.equal(c.visitLog.length,1);assert.equal(t.state.money-money,c.revenue);assert.equal(t.biz.xp,xp+35);assert.match(el(e,'jobNotice').textContent,/Received/)}});
 test('browser storage denied at boot still allows gameplay and shows warning',()=>{const e=environment(source,null,false,true);assert.equal(e.t.state.money,500);assert(e.t.state.grass.length>0);assert.match(el(e,'saveStatus').textContent,/Save failed/);e.storageDenied=false;e.t.save();assert.match(el(e,'saveStatus').textContent,/Last saved/)});
+// Use the real Three.js scene graph, not a mock pose function, to verify the operator sits on the actual seat.
+function assertSeated(actor){
+ const body=actor.getObjectByName('operator'),seat=actor.getObjectByName('rider-seat');
+ assert(body&&seat);assert.equal(body.position.z,seat.position.z);
+ assert(Math.abs(body.position.y+.9-(seat.position.y+.125))<1e-8);
+ for(let j=0;j<2;j++){assert.equal(body.getObjectByName('operator-leg-'+j).rotation.x,Math.PI/2);assert(body.getObjectByName('operator-arm-'+j).rotation.x>1)}
+ assert.equal(body.children.filter(o=>o.name==='seated-lower-leg'&&o.visible).length,4);
+}
+function assertWalking(actor){
+ const body=actor.getObjectByName('operator');assert.equal(body.position.y,0);assert.equal(body.position.z,0);assert.notEqual(body.getObjectByName('operator-leg-0').rotation.x,Math.PI/2);assert.equal(body.children.filter(o=>o.name==='seated-lower-leg'&&o.visible).length,0);
+}
+const rideIds=['ride','zero','commercial','tractor'];
+for(const id of rideIds)test(id+' operator remains seated while idle and moving',()=>{
+ const e=environment(source,rich());e.timeouts.at(-1)();e.t.eq.selected=id;e.t.draw();
+ const actor=e.scene.getObjectByName('player-actor');assertSeated(actor);e.advance(80);e.t.state.player.x+=10;e.t.draw();assertSeated(actor);
+ e.t.eq.selected='push';e.t.draw();assertWalking(actor);assert(!actor.getObjectByName('rider-seat'));
+ e.t.eq.selected='self';e.t.draw();assertWalking(actor);
+});
+test('employee riding mower uses a seat and restores walking when reassigned',()=>{
+ const e=environment(source,rich());e.timeouts.at(-1)();e.t.draw();
+ const p=e.t.state.player,w={x:p.x,y:p.y,dir:0,employee:{gear:'ride'}};e.t.workers.push(w);
+ for(const id of rideIds){w.employee.gear=id;e.t.draw();const actor=e.scene.getObjectByName('employee-actor');assert(actor.visible);assertSeated(actor);e.advance(80);w.x+=.5;e.t.draw();assertSeated(actor)}
+ w.employee.gear='push';e.t.draw();const actor=e.scene.getObjectByName('employee-actor');assertWalking(actor);assert(!actor.getObjectByName('rider-seat'));
+});
+test('2D fallback can render all riding mowers, then switch back to push',()=>{const e=environment(source,rich(),false);for(const id of [...rideIds,'push','self']){e.t.eq.selected=id;e.t.draw();assert.equal(e.t.engine,null)}});
 console.log('GAME:',pass,'passed,',fail,'failed');if(fail)process.exitCode=1;
