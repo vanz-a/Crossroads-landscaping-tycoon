@@ -97,7 +97,7 @@ const configs=[
       const fixture={schema:1,company:{money:50000,savedAt:Date.now(),jobs:100,xp:6000,workers:0,contracts:1,hq:0,welcomed:true,tutorial:{step:7},cosmetics:{seeds:1000},portfolio:[{...base,id:1,surname:'WaterTest',service:'water',pay:200},{...base,id:2,surname:'SnowTest',service:'snow',pay:120}]},equipment:{selected:'irrigation',owned:{push:{...fresh},irrigation:{...fresh},snow:{...fresh},plow:{...fresh}}},ui:{quality:'low'}};
       await page.addInitScript(f=>{localStorage.clear();localStorage.setItem('crossroads-snapshot-v1',JSON.stringify(f))},fixture);
       // Test-only read access to the actual camera zoom, without changing shipping code.
-      await page.route('**/crossroads/',async route=>{const response=await route.fetch();const body=(await response.text()).replace(/\}\)\(\);\s*<\/script>\s*<\/body>/,()=> 'window.qaZoom=()=>immersiveZoom;})();</script></body>');await route.fulfill({response,body})});
+      await page.route('**/crossroads/',async route=>{const response=await route.fetch();const body=(await response.text()).replace('(now-worldStart)/90000','((window.qaWeatherClock??now)-worldStart)/90000').replace(/\}\)\(\);\s*<\/script>\s*<\/body>/,()=> 'window.qaZoom=()=>immersiveZoom;window.qaRainPhase=phase=>{window.qaWeatherClock=worldStart+phase*90000+5;draw()};window.qaRain=()=>({weather:weather(),rainTarget,actual:rainGain?.gain.value??0,state:audio?.state,visible:!rainLayer.hidden,count:rainCount});})();</script></body>');await route.fulfill({response,body})});
       const sp=page,seasonErrors=[];sp.on('pageerror',e=>seasonErrors.push(e.message));sp.on('dialog',d=>d.accept());
       await sp.reload({waitUntil:'domcontentloaded'});await sp.waitForFunction(()=>document.querySelector('#loadingScreen').hidden&&document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));
       await sp.waitForFunction(()=>document.querySelector('#surfaceLegend').dataset.service==='water'&&document.querySelector('#touchMow').textContent==='WATER');
@@ -105,6 +105,20 @@ const configs=[
       // Use real keyboard movement and work input; no production debug hooks.
       const clearSome=async()=>{await sp.keyboard.down('Space');await sp.keyboard.down('ArrowRight');try{await sp.waitForFunction(()=>parseInt(document.querySelector('#percent').textContent)>=3,{},{timeout:15000})}finally{await sp.keyboard.up('ArrowRight');await sp.keyboard.up('Space')}};
       await clearSome();assert.match(await sp.locator('#progressLabel').textContent(),/irrigated/);
+      // Force the existing seasonal cycle to its rainy phase in this isolated fixture.
+      // Read the actual canvas pixels and Web Audio gain (not just the weather text).
+      await sp.evaluate(()=>window.qaRainPhase(2));
+      const rainOn=async()=>{await sp.waitForFunction(()=>{const r=window.qaRain();return r.weather==='Rain'&&r.visible&&r.count>=34&&r.rainTarget>0&&r.actual>.005&&r.state==='running'});assert(await sp.locator('#rainLayer').isVisible());assert(await sp.locator('#rainLayer').evaluate(n=>{const c=n.getContext('2d'),d=c.getImageData(0,0,n.width,n.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)return true;return false}))};
+      const rainOff=async()=>{await sp.waitForFunction(()=>{const r=window.qaRain();return !r.visible&&r.count===0&&r.rainTarget===0&&r.actual===0});assert(await sp.locator('#rainLayer').isHidden())};
+      await rainOn();if(process.env.RAIN_SCREENSHOTS)await sp.screenshot({path:'/tmp/rain-property-'+theme+'.png'});
+      await sp.locator('[data-panel="2"]').evaluate(n=>n.click());await sp.locator('#visitHQCompany').evaluate(n=>n.click());await rainOn();
+      if(process.env.RAIN_SCREENSHOTS)await sp.screenshot({path:'/tmp/rain-hq-'+theme+'.png'});
+      await sp.locator('#hqDoor').click();await rainOff();await sp.locator('#hqDoor').click();await rainOn();await sp.locator('#garageDoor').click();await rainOff();await sp.locator('#garageDoor').click();await rainOn();await sp.locator('#hqReturn').click();await rainOn();
+      await sp.evaluate(()=>{const n=document.querySelector('#environmentVol');n.value=0;n.dispatchEvent(new Event('input'))});await sp.waitForFunction(()=>{const r=window.qaRain();return r.visible&&r.rainTarget===0&&r.actual===0});
+      await sp.evaluate(()=>{const n=document.querySelector('#environmentVol');n.value=25;n.dispatchEvent(new Event('input'))});await rainOn();
+      await sp.evaluate(()=>window.qaRainPhase(3));await rainOff();assert.equal(await sp.evaluate(()=>window.qaRain().weather),'Clear');
+      console.log('PASS',theme,'real rain pixels and synchronized Web Audio on properties, HQ and indoors');passed++;
+
       const cdp=await context.newCDPSession(sp),box=await sp.locator('#game3d').boundingBox(),x=box.x+box.width*.5,y=box.y+box.height*.36;
       const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([id,x,y])=>({id,x,y}))});
       const tap=async()=>{await touch('touchStart',[[1,x,y]]);await touch('touchEnd',[])};
