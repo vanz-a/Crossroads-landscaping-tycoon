@@ -1,0 +1,15 @@
+{
+  "name": "crossroads-landscaping-tycoon",
+  "version": "1.8.5-qa.2",
+  "private": true,
+  "description": "Reusable quality-assurance tests for the Crossroads web game.",
+  "scripts": {
+    "test": "node tests/save.cjs && node tests/game.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.12",
+    "playwright": "1.62.1",
+    "three": "0.160.1"
+  }
+}
