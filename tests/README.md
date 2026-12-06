@@ -20,3 +20,5 @@ V1.9.0: `npm run test:packaging` verifies the manifest, local asset integrity, s
 V1.9.0.13: Startup sequence and About credits are checked at all eight browser viewports. Game tests cover autoplay-gesture signature gating, saved mute, and separate player branding; packaging verifies offline logo decoding. Set BRANDING_SCREENSHOTS=1 for optional startup captures.
 
 V1.9.1: `node tests/ads.cjs` verifies simulated reward completion/cancellation, cooldown boundaries, isolated save keys and interstitial eligibility. The regular edition has no ads. Open `?adTest=1` for separate test progress; no network SDK, tracking or real purchases are configured. The native package version remains 1.9.0 until store-build qualification.
+
+V1.9.1.1: the only optional rewarded ad now doubles exactly the previous completed personal contract’s net cash and seeds collected during that contract. The offer is optional, expires when declined or a new contract begins, and grants nothing when cancelled. Legacy ad-save fields remain valid; standalone rewards/boosts no longer apply. Real ads remain disconnected.

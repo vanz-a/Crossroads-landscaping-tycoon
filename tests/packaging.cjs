@@ -10,8 +10,8 @@ assert.match(read('android/app/build.gradle'),/versionName "1.9.0"/);assert.matc
 const source=read('index.html');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
 let revision=1;
 const server=require('./server.cjs')((file,body)=>{
- if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.1'","CACHE_VERSION = '1.9.0-test-update'"));
- if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('V1.9.1 · Advertising Test Foundation','Test update ready'));
+ if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.1.1'","CACHE_VERSION = '1.9.0-test-update'"));
+ if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('V1.9.1.1 · Contract Reward Ads','Test update ready'));
  return body;
 });
 (async()=>{
@@ -26,7 +26,7 @@ const server=require('./server.cjs')((file,body)=>{
  await p.goto(url);await ready();await p.waitForFunction(()=>navigator.serviceWorker.controller);
  await p.locator('#tutorialSkip').evaluate(n=>n.click());await p.locator('[data-panel="4"]').evaluate(n=>n.click());
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.waitForFunction(()=>document.querySelector('#appStatus').textContent.includes('Ready for offline play'));
- const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.1')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
+ const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.1.1')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
  await p.locator('#saveRecovery').evaluate(n=>n.open=true);await p.locator('#saveNow').evaluate(n=>n.click());
  let save=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert(save.company);
  await c.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#studioSplash img').evaluate(n=>n.decode());assert(await p.locator('#studioSplash img').evaluate(n=>n.naturalWidth===900));await ready();pass('Approved developer brand artwork loads fully offline');
@@ -35,8 +35,8 @@ const server=require('./server.cjs')((file,body)=>{
  let download=p.waitForEvent('download');await p.locator('#exportSave').evaluate(n=>n.click());let d=await download;assert(d.suggestedFilename().endsWith('.json'));assert.equal(JSON.parse(fs.readFileSync(await d.path(),'utf8')).company.money,save.company.money);pass('Real offline save export');
  await c.setOffline(false);revision=2;
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.locator('#checkAppUpdate').evaluate(n=>n.click());await p.waitForFunction(()=>!document.querySelector('#applyAppUpdate').hidden);
- assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1 · Advertising Test Foundation/);
- await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1 · Advertising Test Foundation/);pass('Update waits without interrupting gameplay');
+ assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1\.1 · Contract Reward Ads/);
+ await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1\.1 · Contract Reward Ads/);pass('Update waits without interrupting gameplay');
  // Simulate denied storage on the live page, then restore it and retry.
  await p.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('QA denied')}});
  await p.locator('#applyAppUpdate').evaluate(n=>n.click());assert.match(await p.locator('#appStatus').textContent(),/postponed/);
@@ -45,6 +45,13 @@ const server=require('./server.cjs')((file,body)=>{
  assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')))).company.money,save.company.money);pass('Explicit safe update reloads and preserves save');
  await c.setOffline(true);await p.reload();await ready();assert.match(await p.locator('.brand p').textContent(),/Test update ready/);pass('Updated game is also playable offline');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);pass('No runtime errors or third-party network requests');
+ // Verify a separate QA company survives actual reload after a real gameplay change.
+ await c.setOffline(false);const q=await c.newPage();await q.goto(url+'?adTest=1');await q.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+ await q.locator('#tutorialSkip').evaluate(n=>n.click());await q.locator('[data-panel="2"]').evaluate(n=>n.click());await q.locator('#hire').evaluate(n=>n.click());
+ const actual=await q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-adtest-snapshot-v1')));assert(actual.company.ads.qa);assert.equal(actual.company.workers,1);
+ await q.reload();await q.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+ const reopened=await q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-adtest-snapshot-v1')));assert.equal(reopened.company.workers,1);assert.equal(reopened.company.cosmetics.seeds,actual.company.cosmetics.seeds);assert(reopened.company.ads.qa);
+ const prior=await q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(prior.company.money,save.company.money);await q.close();pass('QA company keeps progress on real reload and regular company stays isolated');
  // Exercise native branch with a simulated bridge (actual OS shares still require device testing).
  const n=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await n.addInitScript(()=>{window.nativeCalls=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async o=>{nativeCalls.push(o);return {uri:'file:///cache/'+o.path}}},Share:{share:async o=>{nativeCalls.push(o);return {activityType:'test'}}}}}});
  const np=await n.newPage();await np.goto(url);await np.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
