@@ -7,11 +7,11 @@ assert.equal(manifest.display,'standalone');assert.equal(manifest.short_name,'Cr
 for(const item of manifest.icons){const b=fs.readFileSync(path.join(root,item.src)),s=item.sizes.split('x').map(Number);assert.equal(b.readUInt32BE(16),s[0]);assert.equal(b.readUInt32BE(20),s[1])}pass('PNG install icons match manifest');
 assert.equal(config.appName,'Crossroads');assert.equal(config.webDir,'www');assert(!config.server.url);assert.equal(config.appId,'com.vanza.crossroadslandscaping');pass('Native config uses local bundle and stable app ID');
 assert.match(read('android/app/build.gradle'),/versionName "1.9.0"/);assert.match(read('ios/App/App.xcodeproj/project.pbxproj'),/MARKETING_VERSION = 1.9.0;/);assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'),/C617.1/);pass('Native versions and privacy configuration');
-const source=read('index.html');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
+const source=read('index.html');assert.equal(read('ad-test.html'),source);pass('Direct online QA entry matches current game source');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
 let revision=1;
 const server=require('./server.cjs')((file,body)=>{
- if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.1.2'","CACHE_VERSION = '1.9.0-test-update'"));
- if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('V1.9.1.2 · Contract Reward Ads','Test update ready'));
+ if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '1.9.1.3'","CACHE_VERSION = '1.9.0-test-update'"));
+ if(revision===2&&file==='index.html')return Buffer.from(body.toString().replace('V1.9.1.3 · Contract Reward Ads','Test update ready'));
  return body;
 });
 (async()=>{
@@ -26,7 +26,7 @@ const server=require('./server.cjs')((file,body)=>{
  await p.goto(url);await ready();await p.waitForFunction(()=>navigator.serviceWorker.controller);
  await p.locator('#tutorialSkip').evaluate(n=>n.click());await p.locator('[data-panel="4"]').evaluate(n=>n.click());
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.waitForFunction(()=>document.querySelector('#appStatus').textContent.includes('Ready for offline play'));
- const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.1.2')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
+ const cached=await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-1.9.1.3')).keys()).map(x=>x.url)});assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
  await p.locator('#saveRecovery').evaluate(n=>n.open=true);await p.locator('#saveNow').evaluate(n=>n.click());
  let save=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert(save.company);
  await c.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#studioSplash img').evaluate(n=>n.decode());assert(await p.locator('#studioSplash img').evaluate(n=>n.naturalWidth===900));await ready();pass('Approved developer brand artwork loads fully offline');
@@ -35,8 +35,8 @@ const server=require('./server.cjs')((file,body)=>{
  let download=p.waitForEvent('download');await p.locator('#exportSave').evaluate(n=>n.click());let d=await download;assert(d.suggestedFilename().endsWith('.json'));assert.equal(JSON.parse(fs.readFileSync(await d.path(),'utf8')).company.money,save.company.money);pass('Real offline save export');
  await c.setOffline(false);revision=2;
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.locator('#checkAppUpdate').evaluate(n=>n.click());await p.waitForFunction(()=>!document.querySelector('#applyAppUpdate').hidden);
- assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1\.2 · Contract Reward Ads/);
- await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1\.2 · Contract Reward Ads/);pass('Update waits without interrupting gameplay');
+ assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1\.3 · Contract Reward Ads/);
+ await p.waitForTimeout(500);assert.match(await p.locator('.brand p').textContent(),/V1\.9\.1\.3 · Contract Reward Ads/);pass('Update waits without interrupting gameplay');
  // Simulate denied storage on the live page, then restore it and retry.
  await p.evaluate(()=>{window.originalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('QA denied')}});
  await p.locator('#applyAppUpdate').evaluate(n=>n.click());assert.match(await p.locator('#appStatus').textContent(),/postponed/);

@@ -353,7 +353,7 @@ test('studio branding leaves player company and saved settings unchanged',()=>{
  const f=makeFixture();f.company.personal={name:'My Landscaping',logo:'tree'};f.polish={musicVol:0,equipmentVol:30,environmentVol:25,haptics:false};const e=environment(source,f,false);
  assert.equal(e.t.personal.name,'My Landscaping');assert.equal(e.t.personal.logo,'tree');assert.equal(e.t.polish.musicVol,0);e.t.save();const saved=JSON.parse(e.storage.get(primary));assert.equal(saved.company.personal.name,'My Landscaping');assert.equal(saved.polish.musicVol,0);assert(el(e,'developerAbout').textContent.includes('Developed by VANZ-A Game Design'));
 });
-test('V1.9.1.2 rewards double only the last finished contract net and seeds, once',()=>{
+test('V1.9.1.3 rewards double only the last finished contract net and seeds, once',()=>{
  const f=rich();f.company.ads={qa:true,playSeconds:0};const e=environment(source,f,false,false,true),t=e.t;el(e,'loadingScreen').hidden=true;assert(t.adTestMode);assert(!el(e,'adRewards').hidden);assert(!e.storage.has(primary));assert(e.storage.has('crossroads-adtest-snapshot-v1'));
  assert(!el(e,'seedAd'));assert(!el(e,'boostAd'));assert(!t.openTestAd('offer'));
  // Guarantee one seed drop from a work tile, plus unrelated seeds in the wallet.

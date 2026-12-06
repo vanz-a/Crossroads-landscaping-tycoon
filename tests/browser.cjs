@@ -67,6 +67,36 @@ const configs=[
     });
     assert(offerFit.fits&&!offerFit.overflow&&offerFit.details&&offerFit.buttons&&offerFit.distinct,JSON.stringify(offerFit));
     console.log('PASS',width+'x'+height,theme,'contract reward popup fits with clear actions');passed++;
+    // Exercise the real completed-contract event on the separate QA URL, not just the popup markup.
+    if(width===390){
+      const qa=await context.newPage(),qaErrors=[];qa.on('pageerror',e=>qaErrors.push(e.message));
+      try{
+        await qa.addInitScript(()=>{if(location.pathname.endsWith('/ad-test.html'))localStorage.setItem('crossroads-adtest-snapshot-v1',JSON.stringify({schema:1,company:{money:500,savedAt:Date.now(),welcomed:true,tutorial:{step:7}}}))});
+        await qa.route('**/ad-test.html*',async route=>{
+          const response=await route.fetch(),html=await response.text();
+          const tail='startLoop();if(document.hidden)pauseGame();';
+          assert(html.includes(tail));
+          const instrumented=html.replace(tail,()=>`window.__finishContractForCI=()=>{if(!state.active)begin();if(giftOpen)begin();const before={money:state.money,seeds:cosmetics.seeds};for(const g of state.grass)cutGrass(g);return before};`+tail);
+          await route.fulfill({response,body:instrumented});
+        });
+        await qa.goto(url+'ad-test.html?v=1.9.1.3');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.1\.3/);
+        const before=await qa.evaluate(()=>window.__finishContractForCI());
+        await qa.locator('#testAdOverlay').waitFor({state:'visible'});assert.equal(await qa.locator('#testAdTitle').textContent(),'Double your rewards?');
+        const amount=async id=>Number((await qa.locator('#'+id).textContent()).replace(/[^0-9]/g,''));
+        const net=await amount('testAdCashBefore'),seeds=await amount('testAdSeedsBefore');
+        assert(net>0);assert.equal(await amount('testAdCashAfter'),net*2);assert.equal(await amount('testAdSeedsAfter'),seeds*2);
+        assert.equal(await amount('money'),before.money+net);assert.equal(await amount('seedCount'),before.seeds+seeds);
+        await qa.locator('#testAdComplete').click();assert.match(await qa.locator('#testAdTitle').textContent(),/Simulated rewarded/);
+        await qa.locator('#testAdComplete').click();await qa.locator('#testAdOverlay').waitFor({state:'hidden'});
+        assert.equal(await amount('money'),before.money+net*2);assert.equal(await amount('seedCount'),before.seeds+seeds*2);
+        await qa.evaluate(()=>window.__finishContractForCI());await qa.locator('#testAdOverlay').waitFor({state:'visible'});
+        const cash=await amount('money'),wallet=await amount('seedCount');await qa.locator('#testAdCancel').click();
+        await qa.locator('#testAdOverlay').waitFor({state:'hidden'});assert.equal(await amount('money'),cash);assert.equal(await amount('seedCount'),wallet);
+        assert.deepEqual(qaErrors,[]);console.log('PASS',theme,'actual contract completion opens QA reward popup; both actions work');passed++;
+      }finally{await qa.close();await page.bringToFront()}
+    }
+
 
     await page.locator('#tutorialSkip').evaluate(n=>n.click());
     await page.locator('[data-panel="3"]').evaluate(n=>n.click());
