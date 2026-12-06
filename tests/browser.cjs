@@ -53,6 +53,21 @@ const configs=[
 
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
     await page.waitForFunction(()=>document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));
+    // Layout fixture only: reward behavior is independently covered by game.cjs and ads.cjs.
+    const offerFit=await page.evaluate(()=>{
+      const get=id=>document.getElementById(id),overlay=get('testAdOverlay'),dialog=overlay.querySelector('.test-ad-dialog');
+      const ids=['testAdTitle','testAdMessage','testAdCashBefore','testAdCashAfter','testAdSeedsBefore','testAdSeedsAfter','testAdComplete','testAdCancel'];
+      const values=['Double your rewards?','Henderson Residence completed. Watch an optional ad to double this contract’s net earnings and collected seeds.','$350','$700','4','8','Watch optional ad','Continue without bonus'];
+      const saved=ids.map(id=>get(id).textContent);ids.forEach((id,i)=>get(id).textContent=values[i]);
+      const details=get('testAdOfferDetails'),badge=get('testAdCompleteBadge');overlay.hidden=false;details.hidden=false;badge.hidden=false;
+      const r=dialog.getBoundingClientRect(),a=get('testAdComplete'),c=get('testAdCancel');
+      const result={fits:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight,overflow:dialog.scrollWidth>dialog.clientWidth+1,details:details.getBoundingClientRect().width>0,buttons:a.getBoundingClientRect().height>=44&&c.getBoundingClientRect().height>=44,distinct:getComputedStyle(a).backgroundColor!==getComputedStyle(c).backgroundColor};
+      ids.forEach((id,i)=>get(id).textContent=saved[i]);overlay.hidden=true;details.hidden=true;badge.hidden=true;
+      return result;
+    });
+    assert(offerFit.fits&&!offerFit.overflow&&offerFit.details&&offerFit.buttons&&offerFit.distinct,JSON.stringify(offerFit));
+    console.log('PASS',width+'x'+height,theme,'contract reward popup fits with clear actions');passed++;
+
     await page.locator('#tutorialSkip').evaluate(n=>n.click());
     await page.locator('[data-panel="3"]').evaluate(n=>n.click());
     const gearCards=page.locator('#equipmentShop .catalog-item');
