@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
 for(const m of source.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
 const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
-const saveCode=extract("const saveKey=","  const palettes=");
+const saveCode=extract("const adTestMode=","  const palettes=");
 const persistCode=extract("function persist()","\n");
 const offlineCode=extract("const offline=","function persist()");
 const batchCode=extract("function runOffline(","function growthBonus(");
@@ -10,7 +10,7 @@ const startupCode=extract("saveReady=true;","function refreshBackupChoices()");
 const handlers=extract("function refreshBackupChoices()","setInterval(()=>{if(hiddenSince");
 const start=Date.UTC(2026,11,4,20);
 const fixture=(money=500,savedAt=start)=>({schema:1,company:{
-  money,savedAt,jobs:50,xp:2800,workers:2,contracts:1,hq:1,hqVersion:2,day:5,speed:true,wide:false,welcomed:true,
+  money,savedAt,ads:{playSeconds:0,lastInterstitial:null,lastSeed:null,lastBoost:null,boostUntil:0,qa:false},jobs:50,xp:2800,workers:2,contracts:1,hq:1,hqVersion:2,day:5,speed:true,wide:false,welcomed:true,
   cosmetics:{seeds:91,owned:{ui:['garden','ocean'],mower:['garden','sunset']},ui:'ocean',mower:'sunset'},
   personal:{name:'Test Company',skin:'warm',hair:'cap',uniform:'navy',hat:'none',vehicle:'factory',logo:'tree',decor:'flowers',owned:{uniform:['navy'],decor:['flowers']}},
   portfolio:[{id:1,surname:'Henderson',size:'Small',w:400,h:260,pay:120,time:110,tags:'drive walk',hill:false,seed:42,visits:1,revenue:120,acquired:'2026-11-01',service:'mow',fixedPrice:true,visitLog:[{number:1,at:'2026-11-01',earned:120}]}],
