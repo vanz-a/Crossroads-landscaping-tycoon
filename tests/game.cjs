@@ -353,7 +353,7 @@ test('studio branding leaves player company and saved settings unchanged',()=>{
  const f=makeFixture();f.company.personal={name:'My Landscaping',logo:'tree'};f.polish={musicVol:0,equipmentVol:30,environmentVol:25,haptics:false};const e=environment(source,f,false);
  assert.equal(e.t.personal.name,'My Landscaping');assert.equal(e.t.personal.logo,'tree');assert.equal(e.t.polish.musicVol,0);e.t.save();const saved=JSON.parse(e.storage.get(primary));assert.equal(saved.company.personal.name,'My Landscaping');assert.equal(saved.polish.musicVol,0);assert(el(e,'developerAbout').textContent.includes('Developed by VANZ-A Game Design'));
 });
-test('V1.9.1.4 rewards double only the last finished contract net and seeds, once',()=>{
+test('V1.9.1.5 rewards double only the last finished contract net and seeds, once',()=>{
  const f=rich();f.company.ads={qa:true,playSeconds:0};const e=environment(source,f,false,false,true),t=e.t;el(e,'loadingScreen').hidden=true;assert(t.adTestMode);assert(!el(e,'adRewards').hidden);assert(!e.storage.has(primary));assert(e.storage.has('crossroads-adtest-snapshot-v1'));
  assert(!el(e,'seedAd'));assert(!el(e,'boostAd'));assert(!t.openTestAd('offer'));
  // Guarantee one seed drop from a work tile, plus unrelated seeds in the wallet.
@@ -364,6 +364,6 @@ test('V1.9.1.4 rewards double only the last finished contract net and seeds, onc
  t.save();const saved=JSON.parse(e.storage.get('crossroads-adtest-snapshot-v1'));assert(saved.company.ads.qa);assert.equal(saved.company.cosmetics.seeds,seedBalance+seeds);const reopened=environment(source,saved,false,false,true);assert.equal(reopened.t.state.money,saved.company.money);assert.equal(reopened.t.cosmetics.seeds,saved.company.cosmetics.seeds);assert(!reopened.t.openTestAd('offer'));
  t.begin();assert.equal(t.jobSeeds,0);t.ads.playSeconds=1800;for(const g of t.state.grass)t.cutGrass(g);e.frame(40);assert(!el(e,'testAdOverlay').hidden);assert.match(el(e,'testAdTitle').textContent,/Between-job/);assert(t.ads.lastInterstitial>=1800);click(e,'testAdCancel');assert.match(el(e,'testAdTitle').textContent,/Double your rewards/);click(e,'testAdComplete');const cash=t.state.money,seedTotal=t.cosmetics.seeds;click(e,'testAdCancel');assert.equal(t.state.money,cash);assert.equal(t.cosmetics.seeds,seedTotal);assert(!t.openTestAd('offer'));
  t.begin();t.ads.playSeconds+=899;for(const g of t.state.grass)t.cutGrass(g);e.frame(40);assert.match(el(e,'testAdTitle').textContent,/Double your rewards/);click(e,'testAdCancel');assert(el(e,'testAdOverlay').hidden);
- const normal=environment(source,rich(),false);assert(!normal.t.adTestMode);assert(el(normal,'adRewards').hidden);assert(!normal.t.openTestAd('offer'));assert(normal.storage.has(primary));assert(!normal.storage.has('crossroads-adtest-snapshot-v1'));
+ const normal=environment(source,rich(),false);assert(!normal.t.adTestMode);assert(!el(normal,'adRewards').hidden);assert(!normal.t.openTestAd('offer'));assert(normal.storage.has(primary));assert(!normal.storage.has('crossroads-adtest-snapshot-v1'));
 });
 console.log('GAME:',pass,'passed,',fail,'failed');if(fail)process.exitCode=1;
