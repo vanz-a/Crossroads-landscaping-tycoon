@@ -67,11 +67,31 @@ const configs=[
     });
     assert(offerFit.fits&&!offerFit.overflow&&offerFit.details&&offerFit.buttons&&offerFit.distinct,JSON.stringify(offerFit));
     console.log('PASS',width+'x'+height,theme,'contract reward popup fits with clear actions');passed++;
+    if(width===390){
+      const regular=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
+      try{
+        const p=await regular.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        await p.locator('#personalName').evaluate(n=>{n.value='Persistence Test Company'});await p.locator('#saveName').evaluate(n=>n.click());
+        await p.locator('#saveNow').evaluate(n=>n.click());
+        const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
+        assert.equal(saved.company.personal.name,'Persistence Test Company');
+        assert.equal(await p.locator('#saveWarning').evaluate(n=>n.hidden),true);
+        await p.close();
+        const r=await regular.newPage();await r.goto(url);await r.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        const reopened=await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
+        assert.equal(reopened.company.personal.name,saved.company.personal.name);assert.equal(reopened.company.money,saved.company.money);assert.equal(reopened.company.cosmetics.seeds,saved.company.cosmetics.seeds);
+        await r.close();const storagePage=await regular.newPage();await storagePage.route(url+'storage-check',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));await storagePage.goto(url+'storage-check');
+        await storagePage.evaluate(()=>localStorage.removeItem('crossroads-snapshot-v1'));await storagePage.close();
+        const recovery=await regular.newPage();await recovery.goto(url);await recovery.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        assert.equal(await recovery.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company.personal.name),'Persistence Test Company');assert.match(await recovery.locator('#saveStatus').textContent(),/checkpoint/);
+        console.log('PASS',theme,'regular company persists across page reopen and checkpoint recovery');passed++;
+      }finally{await regular.close()}
+    }
     // Exercise the real completed-contract event on the separate QA URL, not just the popup markup.
     if(width===390){
       const qa=await context.newPage(),qaErrors=[];qa.on('pageerror',e=>qaErrors.push(e.message));
       try{
-        await qa.addInitScript(()=>{if(location.pathname.endsWith('/ad-test.html'))localStorage.setItem('crossroads-adtest-snapshot-v1',JSON.stringify({schema:1,company:{money:500,savedAt:Date.now(),welcomed:true,tutorial:{step:7}}}))});
+        await qa.addInitScript(()=>{if(location.pathname.endsWith('/ad-test.html'))localStorage.setItem('crossroads-adtest-snapshot-v1',JSON.stringify({schema:1,company:{money:500,savedAt:Date.now(),welcomed:true,tutorial:{step:7},ads:{qa:true}}}))});
         await qa.route('**/ad-test.html*',async route=>{
           const response=await route.fetch(),html=await response.text();
           const tail='startLoop();if(document.hidden)pauseGame();';
@@ -79,8 +99,8 @@ const configs=[
           const instrumented=html.replace(tail,()=>`window.__finishContractForCI=()=>{if(!state.active)begin();if(giftOpen)begin();const before={money:state.money,seeds:cosmetics.seeds};for(const g of state.grass)cutGrass(g);return before};`+tail);
           await route.fulfill({response,body:instrumented});
         });
-        await qa.goto(url+'ad-test.html?v=1.9.1.3');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
-        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.1\.3/);
+        await qa.goto(url+'ad-test.html?v=1.9.1.4');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.1\.4/);
         const before=await qa.evaluate(()=>window.__finishContractForCI());
         await qa.locator('#testAdOverlay').waitFor({state:'visible'});assert.equal(await qa.locator('#testAdTitle').textContent(),'Double your rewards?');
         const amount=async id=>Number((await qa.locator('#'+id).textContent()).replace(/[^0-9]/g,''));
