@@ -247,7 +247,7 @@ html #testAdOverlay #testAdCancel{background:transparent!important;color:var(--u
 </head>
 <body><div id="feedbackFlash" aria-hidden="true"></div><div id="loadingScreen" role="status" aria-live="polite" data-stage="studio">
   <div id="studioSplash"><img src="./assets/vanz-a-logo.webp" alt="VANZ-A Game Design" width="900" height="600"><span class="studio-caption">A VANZ-A Game Design production</span><p id="studioSoundHint">Tap to hear the studio signature</p></div>
-  <div id="crossroadsLoading" hidden><div id="loadingLogo"><img src="./assets/icon-192.png" alt="Crossroads mower" width="130" height="130"></div><p class="loading-kicker">Build your own business</p><h2 id="loadingName">Crossroads<br>Landscaping Tycoon</h2><p class="loading-tagline">Start small. Grow big. Make every yard count.</p><div class="loading-progress"><div class="loading-progress-label"><p id="loadingPhase">Reading game files…</p><span id="loadingPercent">5%</span></div><progress id="loadingMeter" max="100" value="5" aria-label="Game loading progress"></progress></div><p id="loadingTip">Tip: hire employees to earn while you work.</p><span class="loading-version">V1.9.1.5</span></div>
+  <div id="crossroadsLoading" hidden><div id="loadingLogo"><img src="./assets/icon-192.png" alt="Crossroads mower" width="130" height="130"></div><p class="loading-kicker">Build your own business</p><h2 id="loadingName">Crossroads<br>Landscaping Tycoon</h2><p class="loading-tagline">Start small. Grow big. Make every yard count.</p><div class="loading-progress"><div class="loading-progress-label"><p id="loadingPhase">Reading game files…</p><span id="loadingPercent">5%</span></div><progress id="loadingMeter" max="100" value="5" aria-label="Game loading progress"></progress></div><p id="loadingTip">Tip: hire employees to earn while you work.</p><span class="loading-version">V1.9.2</span></div>
 </div><script>
 window.crossroadsStarted=performance.now();
 window.crossroadsBoot=function(p,t){document.getElementById('loadingMeter').value=p;document.getElementById('loadingPercent').textContent=p+'%';document.getElementById('loadingPhase').textContent=t};
@@ -256,7 +256,7 @@ setTimeout(window.crossroadsShowTitle,2000);
 window.crossroadsTips=setInterval(()=>{const a=['Tip: employees can work while you visit HQ.','Tip: daily objectives are optional.','Tip: seasonal contracts offer different rewards.'];document.getElementById('loadingTip').textContent=a[Math.floor(Date.now()/2200)%a.length]},2200);
 </script>
   <div id="rewardToast" role="status"></div><main class="wrap">
-    <header class="top"><div class="brand"><div class="logo" id="companyLogo" aria-hidden="true">🌿</div><div><h1 id="companyNameDisplay">Crossroads Landscaping Tycoon</h1><p>V1.9.1.5 · Contract Reward Ads</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div><div class="seed-wallet" title="Cosmetic seeds">🌱 <span id="seedCount">0</span></div></header>
+    <header class="top"><div class="brand"><div class="logo" id="companyLogo" aria-hidden="true">🌿</div><div><h1 id="companyNameDisplay">Crossroads Landscaping Tycoon</h1><p>V1.9.2 · Contract Reward Ads</p></div></div><button id="fullToggle" class="btn" aria-label="Toggle full screen">⛶</button><div class="money" aria-live="polite">💵 $<span id="money">0</span></div><div class="seed-wallet" title="Cosmetic seeds">🌱 <span id="seedCount">0</span></div></header>
     <div id="saveWarning" role="alert" hidden style="padding:6px 12px;background:#763b14;color:#fff;font-size:13px;text-align:center">Save issue</div>
     <div class="layout">
       <section class="game" aria-label="Game area">
@@ -269,7 +269,7 @@ window.crossroadsTips=setInterval(()=>{const a=['Tip: employees can work while y
         <section class="card"><h2>📋 Today's job</h2><div class="jobtitle" id="jobName">Henderson Residence</div><div class="small" id="jobDesc">Mow the front lawn</div><div class="progress"><div class="bar" id="progress"></div></div><div class="statrow"><span id="progressLabel">Grass cleared</span><strong id="percent">0%</strong></div><div class="statrow"><span>Job payout</span><strong id="payout">$120</strong></div><div class="statrow"><span>Time left</span><strong id="timer">2:00</strong></div><div id="jobNotice" class="small" role="status"></div><button class="btn" id="doubleJobAd" hidden>Double last contract's cash and seeds</button><h2 style="margin-top:12px">Choose a customer</h2><label>Filter services <select id="serviceFilter"><option value="all">All</option></select></label><div id="jobOffers"></div><label>New service <select id="quickServiceBuy"></select></label><button class="btn" id="quickBuyContract">＋ New customer · $250</button><div id="quickContractNotice" class="small" role="status"></div><button class="btn" id="visitHQ">Travel to headquarters</button></section>
         <section class="card"><h2>🚜 Your equipment</h2><div id="gearOverview" class="gear-overview"></div><details><summary>Mower paint</summary><div id="mowerCosmetics"></div><div id="mowerNotice" class="small"></div></details><div class="gear-subtitle">Performance</div><div class="statrow"><span>Mower speed</span><strong id="speedLabel">1×</strong></div><div class="statrow"><span>Cut width</span><strong id="widthLabel">1×</strong></div><div class="small" style="margin-top:8px"><span id="mowInstruction">Hold MOW while moving to cut grass.</span></div></section>
         <section class="card"><h2>🏡 Your company</h2><div id="companyStats"></div><button class="btn" id="prestigeStarLink">⭐ Prestige Star shop</button><div class="shopitem" id="prestigeCompanyCard"><div><strong>Prestige &amp; restart</strong><p class="small" id="prestigeCompanyStatus"></p><p class="small">Each prestige earns +20% permanent revenue and 1 Star. Keeps cosmetics and stars; resets company progress.</p></div><button class="btn" id="prestigeCompany">Prestige</button></div><div class="small" role="status" id="prestigeCompanyNotice"></div><div id="hqPreview"></div><button class="btn" id="visitHQCompany">Visit headquarters</button><details open><summary>Transportation</summary><div id="transport"></div><div id="transportNotice" class="small"></div></details><div class="small" id="seasonInfo"></div><button class="btn" id="hire" style="margin-top:8px">Hire worker · $350</button><button class="btn" id="expand" style="margin-top:8px">Expand headquarters · $1500</button><details open><summary>Company customization</summary><div id="companyCustom"></div><div id="companyCosmeticNotice" class="small" role="status"></div></details></section><section class="card shopcard"><h2>🛠️ Equipment shed</h2><div class="small gear-kicker">Buy or equip gear from the illustrated catalog.</div><div id="equipmentMessage" class="small" role="status"></div><details id="equipmentManage"><summary id="equipmentManageLabel">Manage equipped equipment</summary><div id="equipmentStats"></div><button class="btn buy" id="gearSell">Resell equipped equipment</button><div class="maintenance-actions"><button class="btn" id="refuel">Refuel</button><button class="btn" id="service">Service</button></div></details><div class="small" id="shopNote" aria-live="polite">Select equipment to purchase or equip.</div><div id="equipmentShop"></div></section>
-        <section class="card"><h2>🎮 Settings</h2><h3 class="gear-subtitle">🌱 Seed cosmetics</h3><details open><summary>Player appearance</summary><div id="personalShop"></div></details><details open id="prestigeShopDetails"><summary>⭐ Prestige Star shop</summary><div id="prestigeShop"></div><div id="prestigeShopNotice" class="small" role="status"></div></details><details><summary>Interface themes</summary><div id="cosmeticShop"></div></details><div id="cosmeticNotice" class="small" role="status"></div><label>Graphics <select id="quality"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><div><label><input id="batterySaver" type="checkbox"> Battery saver (30 FPS, reduced graphics)</label></div><div><label><input id="performanceMonitor" type="checkbox"> Show performance monitor</label></div><div id="performanceInfo" class="small" role="status" hidden></div><div><label>Joystick horizontal <input id="joyX" type="range" min="0" max="100"></label></div><div><label>Joystick vertical <input id="joyY" type="range" min="0" max="100"></label></div><div><label>Action horizontal <input id="mowX" type="range" min="0" max="100"></label></div><div><label>Action vertical <input id="mowY" type="range" min="0" max="100"></label></div><fieldset><legend>Sound and feedback</legend><label>Music <input id="musicVol" type="range" min="0" max="100"></label><label>Equipment <input id="equipmentVol" type="range" min="0" max="100"></label><label>Environment <input id="environmentVol" type="range" min="0" max="100"></label><label><input id="haptics" type="checkbox"> Vibration / visual feedback</label></fieldset><details id="appDistribution"><summary>App &amp; Offline Play</summary><p id="appStatus" class="small" role="status">Checking installation and offline availability…</p><button class="btn" id="installApp" hidden>Install Crossroads</button><button class="btn" id="checkAppUpdate">Check for app updates</button><button class="btn" id="applyAppUpdate" hidden>Save and apply update</button><p class="small" id="appInstallHelp">On iPhone or iPad in Safari, Share → Add to Home Screen. On Android, use the browser’s Install app option. Export a save before switching devices or app editions; use Import save file to transfer it.</p><a href="./privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a></details><details id="saveRecovery"><summary>Save &amp; Recovery</summary><div id="saveStatus" role="status">Preparing save…</div><button class="btn" id="saveNow">Save now</button><button class="btn" id="exportSave">Export current company</button><button class="btn" id="exportStoredSave" hidden>Export protected stored data</button><label>Import save file <input id="importSave" type="file" accept=".json,application/json"></label><select id="backupChoice" aria-label="Backup to restore"></select><button class="btn" id="restoreSave">Restore backup</button><button class="btn" id="resetCompany">Reset company progress</button></details><button id="resetControls" class="btn">Reset controls</button><button id="replayTutorial" class="btn">Replay introduction</button><details id="monetizationInfo"><summary>Advertising &amp; purchases</summary><p class="small" id="adModeInfo">Real advertising and purchases are not connected. Optional contract reward ads are simulated in this preview; no forced ads appear in the regular game.</p><p class="small">Between-job ads can be tested separately without affecting your regular company.</p><a id="adTestLink" href="?adTest=1" style="color:inherit">Open isolated ad test edition</a></details><details id="developerAbout"><summary>About Crossroads</summary><img src="./assets/vanz-a-logo.webp" alt="VANZ-A Game Design" width="900" height="600" loading="lazy"><p><strong>Developed by VANZ-A Game Design</strong></p><p class="small">Crossroads Landscaping Tycoon · V1.9.1.5</p><p class="small">Independent mobile game development. Your in-game company name and logo are your own.</p></details><details id="reportProblem"><summary>Report a problem</summary><p class="small">Describe what happened. The report includes the game version and device/graphics details, but no company progress. Review it before sharing.</p><label for="reportNotes">What happened?</label><textarea id="reportNotes" maxlength="2000" rows="4" placeholder="What were you doing when the problem occurred?"></textarea><button class="btn" id="previewReport">Preview report</button><textarea id="reportPreview" aria-label="Diagnostic report preview" rows="6" readonly hidden></textarea><button class="btn" id="downloadReport">Download report</button><button class="btn" id="shareReport">Share / copy report</button><div id="reportStatus" class="small" role="status"></div></details><div id="renderStatus" class="small"></div><div class="controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move</div><div style="margin-top:5px"><kbd>Space</kbd> mow while moving</div><div style="margin-top:7px">Mobile: use the joystick and hold MOW.</div></div></section>
+        <section class="card"><h2>🎮 Settings</h2><h3 class="gear-subtitle">🌱 Seed cosmetics</h3><details open><summary>Player appearance</summary><div id="personalShop"></div></details><details open id="prestigeShopDetails"><summary>⭐ Prestige Star shop</summary><div id="prestigeShop"></div><div id="prestigeShopNotice" class="small" role="status"></div></details><details><summary>Interface themes</summary><div id="cosmeticShop"></div></details><div id="cosmeticNotice" class="small" role="status"></div><label>Graphics <select id="quality"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label><div><label><input id="batterySaver" type="checkbox"> Battery saver (30 FPS, reduced graphics)</label></div><div><label><input id="performanceMonitor" type="checkbox"> Show performance monitor</label></div><div id="performanceInfo" class="small" role="status" hidden></div><div><label>Joystick horizontal <input id="joyX" type="range" min="0" max="100"></label></div><div><label>Joystick vertical <input id="joyY" type="range" min="0" max="100"></label></div><div><label>Action horizontal <input id="mowX" type="range" min="0" max="100"></label></div><div><label>Action vertical <input id="mowY" type="range" min="0" max="100"></label></div><fieldset><legend>Sound and feedback</legend><label>Music <input id="musicVol" type="range" min="0" max="100"></label><label>Equipment <input id="equipmentVol" type="range" min="0" max="100"></label><label>Environment <input id="environmentVol" type="range" min="0" max="100"></label><label><input id="haptics" type="checkbox"> Vibration / visual feedback</label></fieldset><details id="appDistribution"><summary>App &amp; Offline Play</summary><p id="appStatus" class="small" role="status">Checking installation and offline availability…</p><button class="btn" id="installApp" hidden>Install Crossroads</button><button class="btn" id="checkAppUpdate">Check for app updates</button><button class="btn" id="applyAppUpdate" hidden>Save and apply update</button><p class="small" id="appInstallHelp">On iPhone or iPad in Safari, Share → Add to Home Screen. On Android, use the browser’s Install app option. Export a save before switching devices or app editions; use Import save file to transfer it.</p><a href="./privacy.html" target="_blank" rel="noopener" style="color:inherit">Privacy policy</a></details><details id="saveRecovery"><summary>Save &amp; Recovery</summary><div id="saveStatus" role="status">Preparing save…</div><button class="btn" id="saveNow">Save now</button><button class="btn" id="exportSave">Export current company</button><button class="btn" id="exportStoredSave" hidden>Export protected stored data</button><label>Import save file <input id="importSave" type="file" accept=".json,application/json"></label><select id="backupChoice" aria-label="Backup to restore"></select><button class="btn" id="restoreSave">Restore backup</button><button class="btn" id="resetCompany">Reset company progress</button></details><button id="resetControls" class="btn">Reset controls</button><button id="replayTutorial" class="btn">Replay introduction</button><details id="monetizationInfo"><summary>Advertising &amp; purchases</summary><p class="small" id="adModeInfo">Real advertising and purchases are not connected. Optional contract reward ads are simulated in this preview; no forced ads appear in the regular game.</p><p class="small">Between-job ads can be tested separately without affecting your regular company.</p><a id="adTestLink" href="?adTest=1" style="color:inherit">Open isolated ad test edition</a></details><details id="developerAbout"><summary>About Crossroads</summary><img src="./assets/vanz-a-logo.webp" alt="VANZ-A Game Design" width="900" height="600" loading="lazy"><p><strong>Developed by VANZ-A Game Design</strong></p><p class="small">Crossroads Landscaping Tycoon · V1.9.2</p><p class="small">Independent mobile game development. Your in-game company name and logo are your own.</p></details><details id="reportProblem"><summary>Report a problem</summary><p class="small">Describe what happened. The report includes the game version and device/graphics details, but no company progress. Review it before sharing.</p><label for="reportNotes">What happened?</label><textarea id="reportNotes" maxlength="2000" rows="4" placeholder="What were you doing when the problem occurred?"></textarea><button class="btn" id="previewReport">Preview report</button><textarea id="reportPreview" aria-label="Diagnostic report preview" rows="6" readonly hidden></textarea><button class="btn" id="downloadReport">Download report</button><button class="btn" id="shareReport">Share / copy report</button><div id="reportStatus" class="small" role="status"></div></details><div id="renderStatus" class="small"></div><div class="controls"><div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move</div><div style="margin-top:5px"><kbd>Space</kbd> mow while moving</div><div style="margin-top:7px">Mobile: use the joystick and hold MOW.</div></div></section>
       <section class="card"><h2>🏆 Rewards</h2><div id="adRewards" hidden><h3>Contract reward ads</h3><p class="small">After completing a contract, optionally watch one simulated ad to double that contract’s net cash and seeds found. No standalone bonuses or future payout boosts.</p></div><div id="rewardPanel"></div></section></aside>
     </div>
     <div class="adslot" id="bannerAd" aria-label="Reserved advertising space">Advertisement space · No ads connected</div><div class="footer">Crossroads · progress is saved on this device</div>
@@ -598,7 +598,7 @@ function studioAudioGesture(){
   unlockAudio();
   if(document.getElementById('studioSplash').hidden||polish.musicVol<=0)return;
   if(audio?.state==='running')playStudioSignature();
-  else if(audio)audio.resume().then(playStudioSignature).catch(()=>{});
+  else if(audio&&testAd?.kind!=='network')audio.resume().then(playStudioSignature).catch(()=>{});
 }
 document.addEventListener('pointerdown',studioAudioGesture,{passive:true});document.addEventListener('keydown',studioAudioGesture);
 // Browsers with autoplay permission may play immediately; otherwise wait for a tap.
@@ -797,26 +797,66 @@ function loadRenderer(){const status=document.getElementById('renderStatus');sta
   setText(el('speedLabel'),(state.speed/1.75).toFixed(2)+'×');setText(el('widthLabel'),(factor()*(1+(gear().width-1)*.12)).toFixed(2)+'×');
   setText(timerEl,state.done?'Done!':state.time<=0?'At your pace':state.failed?'0:00':Math.floor(Math.ceil(state.time)/60)+':'+String(Math.ceil(state.time)%60).padStart(2,'0'));
   }
-  // Only available provider: a clearly labeled simulation; forced ads remain QA-only.
+  // Only available provider: simulation by default; Google H5 integration is dormant.
+// Web monetization is opt-in at build time AND gated by the approved origin and a consent integration.
+// Do not set enabled=true until the publisher, site, H5 access and privacy review are complete.
+const WEB_ADS=Object.freeze({enabled:false,publisherId:'',approvedOrigin:'',testMode:true});
+let googleAdsStarted=false,googleAdsReady=false;
+function googleAdsConfigured(config=WEB_ADS,origin=typeof location!=='undefined'?location.origin:''){
+ return !adTestMode&&config.enabled===true&&/^ca-pub-\d{16}$/.test(config.publisherId)&&/^https:\/\/[^/]+$/.test(origin||'')&&origin===config.approvedOrigin&&!/\.github\.io$/i.test(origin)&&!(typeof nativePlatform==='function'&&nativePlatform())
+}
+// The production CMP must call this only when the advertising request is permitted.
+function startGoogleAdsAfterConsent(){
+ if(!googleAdsConfigured()||googleAdsStarted||typeof window==='undefined')return false;
+ googleAdsStarted=true;
+ window.adsbygoogle=window.adsbygoogle||[];
+ window.adBreak=window.adConfig=o=>window.adsbygoogle.push(o);
+ window.adConfig({preloadAdBreaks:'on',sound:'on',onReady:()=>{googleAdsReady=true}});
+ const tag=document.createElement('script');
+ tag.async=true;tag.crossOrigin='anonymous';
+ tag.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+WEB_ADS.publisherId;
+ if(WEB_ADS.testMode)tag.setAttribute('data-adbreak-test','on');
+ tag.onerror=()=>{googleAdsReady=false};document.head.appendChild(tag);return true
+}
+if(typeof window!=='undefined')window.crossroadsStartGoogleAdsAfterConsent=startGoogleAdsAfterConsent;
+// Only a viewed callback from the provider, following an explicit opt-in, can earn a reward.
+function requestGoogleReward(request,events){
+ let phase='waiting',viewed=false,displayed=false;
+ function finish(){if(phase==='finished')return;phase='finished';events.finish(viewed&&displayed)}
+ const placement={
+  type:'reward',name:'completed_contract_double',
+  beforeReward:show=>{if(phase!=='waiting')return;phase='offered';events.offer(()=>{if(phase!=='offered')return;phase='showing';try{show()}catch{finish()}})},
+  beforeAd:()=>{if(phase==='showing'){displayed=true;events.start()}},
+  adViewed:()=>{if(phase==='showing'&&displayed)viewed=true},
+  adDismissed:()=>{viewed=false},
+  afterAd:()=>{},
+  adBreakDone:()=>finish()
+ };
+ try{request(placement)}catch{finish()}
+ return {cancel:()=>{if(phase==='finished')return;viewed=false;finish()}}
+}
+// The simulation remains isolated from real requests. Forced ads remain QA-only.
 // An offer is tied to one finished personal contract; it cannot carry into a subsequent job.
 const adOverlay=el('testAdOverlay');
 function rewardLabel(offer){return '+$'+offer.net.toLocaleString()+' · +'+offer.seeds.toLocaleString()+' '+(offer.seeds===1?'seed':'seeds')}
 function refreshAds(){
- if(adTestMode)setText(el('bannerAd'),'AD TEST · V1.9.1.5 · No network ads');
+ if(adTestMode)setText(el('bannerAd'),'AD TEST · V1.9.2 · No network ads');
  const double=el('doubleJobAd');double.hidden=!state.done||!adOffer;
  if(adOffer)setText(double,'Double last contract · '+rewardLabel(adOffer));
  el('adRewards').hidden=false;
 }
 function renderTestAd(){
  const kind=testAd.kind,offer=testAd.offer;
- setText(el('testAdKicker'),adTestMode?'CROSSROADS · AD TEST ONLY':'CROSSROADS · REWARD PREVIEW');
+ setText(el('testAdKicker'),adTestMode?'CROSSROADS · AD TEST ONLY':testAd.network?'CROSSROADS · CONTRACT REWARD':'CROSSROADS · REWARD PREVIEW');
  el('testAdOfferDetails').hidden=kind!=='offer';el('testAdCompleteBadge').hidden=kind!=='offer';
  if(kind==='offer'){
   setText(el('testAdTitle'),'Double your rewards?');
-  setText(el('testAdMessage'),offer.name+' completed. Watch an optional ad to double this contract’s net earnings and collected seeds. Preview only; no network ad.');
+  setText(el('testAdMessage'),offer.name+' completed. Watch an optional ad to double this contract’s net earnings and collected seeds.'+(testAd.network?'':' Preview only; no network ad.'));
   setText(el('testAdCashBefore'),'$'+offer.net.toLocaleString());setText(el('testAdCashAfter'),'$'+(offer.net*2).toLocaleString());
   setText(el('testAdSeedsBefore'),offer.seeds.toLocaleString());setText(el('testAdSeedsAfter'),(offer.seeds*2).toLocaleString());
   setText(el('testAdComplete'),'Watch optional ad');setText(el('testAdCancel'),'Continue without bonus');el('testAdComplete').hidden=false;
+ }else if(kind==='waiting'){
+  setText(el('testAdTitle'),'Checking reward availability…');setText(el('testAdMessage'),'You have received your normal rewards. Continue anytime.');el('testAdComplete').hidden=true;setText(el('testAdCancel'),'Continue without bonus');
  }else if(kind==='double'){
   setText(el('testAdTitle'),'Simulated rewarded advertisement');
   setText(el('testAdMessage'),'Complete this test ad to collect '+rewardLabel(offer)+' from the last contract. No other jobs or rewards are affected.');
@@ -825,7 +865,7 @@ function renderTestAd(){
   setText(el('testAdTitle'),'Between-job test ad');setText(el('testAdMessage'),'This simulated ad appears only between completed jobs, after 30 minutes of play, and at most once every 15 minutes.');
   el('testAdComplete').hidden=true;setText(el('testAdCancel'),'Continue');
  }
- el(kind==='interstitial'?'testAdCancel':'testAdComplete').focus();
+ el(kind==='interstitial'||kind==='waiting'?'testAdCancel':'testAdComplete').focus();
 }
 function openTestAd(kind){
  if((kind==='interstitial'&&!adTestMode)||testAd||document.hidden||!el('loadingScreen').hidden||!el('historyOverlay').hidden||!el('boothOverlay').hidden||!el('garageOverlay').hidden)return false;
@@ -834,17 +874,28 @@ function openTestAd(kind){
  else if(kind!=='offer'||!adOffer)return false;
  testAd={kind,offer:kind==='offer'?adOffer:null};adReturnFocus=document.activeElement;
  state.keys={};state.touch={};state.mowHeld=false;resetJoy();resetMow();hideRain();
- document.querySelector('main.wrap').inert=true;adOverlay.hidden=false;renderTestAd();return true
+ document.querySelector('main.wrap').inert=true;adOverlay.hidden=false;
+ if(kind==='offer'&&googleAdsConfigured()){
+  const ad=testAd;ad.network=true;ad.kind='waiting';renderTestAd();
+  if(!googleAdsReady){closeTestAd(false);setText(el('jobNotice'),'Job complete! Optional ad unavailable; normal earnings retained.');return true}
+  ad.timeout=setTimeout(()=>{if(testAd===ad){ad.request?.cancel();if(testAd===ad)closeTestAd(false)}},15000);
+  ad.request=requestGoogleReward(window.adBreak,{offer:show=>{if(testAd!==ad)return;clearTimeout(ad.timeout);ad.kind='offer';ad.show=show;renderTestAd()},start:()=>{if(testAd!==ad)return;adOverlay.hidden=true;if(audio&&audio.state==='running'){ad.resumeAudio=true;audio.suspend().catch(()=>{})}},finish:viewed=>{if(testAd!==ad)return;closeTestAd(viewed);if(!viewed)setText(el('jobNotice'),'Job complete! No ad bonus; normal earnings retained.')}});
+  return true
+ }
+ renderTestAd();return true
 }
 function acceptTestAd(){
  if(!testAd)return;
- if(testAd.kind==='offer'){testAd.kind='double';renderTestAd();return}
+ if(testAd.kind==='offer'){
+  if(testAd.network){const ad=testAd;clearTimeout(ad.timeout);ad.kind='network';adOverlay.hidden=true;ad.timeout=setTimeout(()=>{if(testAd===ad){ad.request?.cancel();if(testAd===ad)closeTestAd(false)}},120000);ad.show?.();return}
+  testAd.kind='double';renderTestAd();return
+ }
  if(testAd.kind==='double')closeTestAd(true);
 }
 function closeTestAd(completed=false,chain=true){
- if(!testAd)return;const ad=testAd;testAd=null;adOverlay.hidden=true;document.querySelector('main.wrap').inert=false;state.last=performance.now();
+ if(!testAd)return;const ad=testAd;testAd=null;if(ad.network){clearTimeout(ad.timeout);ad.request?.cancel();if(ad.resumeAudio&&!document.hidden&&audio)audio.resume().catch(()=>{})}adOverlay.hidden=true;document.querySelector('main.wrap').inert=false;state.last=performance.now();
  if(ad.kind!=='interstitial'){
-  if(completed&&ad.kind==='double'&&state.done&&ad.offer&&adOffer===ad.offer){
+  if(completed&&(ad.kind==='double'&&!ad.network||ad.kind==='network'&&ad.network)&&state.done&&ad.offer&&adOffer===ad.offer){
    const {net,seeds}=ad.offer;adOffer=null;state.money+=net;growth.profit+=net;cosmetics.seeds+=seeds;
    setText(el('seedCount'),cosmetics.seeds); // update the wallet immediately as well as the save
    setText(el('jobNotice'),'Job complete! Bonus received: '+rewardLabel(ad.offer)+'.');
@@ -856,7 +907,7 @@ function closeTestAd(completed=false,chain=true){
 }
 el('doubleJobAd').onclick=()=>openTestAd('offer');el('testAdComplete').onclick=acceptTestAd;el('testAdCancel').onclick=()=>closeTestAd(false);
 adOverlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeTestAd(false)}else if(e.key==='Tab'){e.preventDefault();const a=el('testAdComplete'),b=el('testAdCancel');(a.hidden||document.activeElement===a?b:a).focus()}});
-if(adTestMode){el('adModeInfo').textContent='Isolated TEST edition. All ads are simulated; rewards and saves here are separate from your regular game.';el('adTestLink').textContent='Return to regular game';el('adTestLink').href='./';el('bannerAd').textContent='AD TEST · V1.9.1.5 · No network ads'}else if(typeof nativePlatform==='function'&&!nativePlatform()){el('adTestLink').href='./ad-test.html'}
+if(adTestMode){el('adModeInfo').textContent='Isolated TEST edition. All ads are simulated; rewards and saves here are separate from your regular game.';el('adTestLink').textContent='Return to regular game';el('adTestLink').href='./';el('bannerAd').textContent='AD TEST · V1.9.2 · No network ads'}else if(typeof nativePlatform==='function'&&!nativePlatform()){el('adTestLink').href='./ad-test.html'}
 function maybeOpenPostJobAd(){if(!adOffer||testAd||!state.done||state.active)return false;return (adTestMode&&openTestAd('interstitial'))||openTestAd('offer')}
 function openModal(title,text,button,net=0,seeds=0){
  const notice=el('jobNotice');notice.textContent=title+' '+(state.done?'Received $'+net.toLocaleString()+' after payroll and found '+seeds+' '+(seeds===1?'seed':'seeds')+'. Company +35 XP.':'Choose a customer to try again.');
@@ -890,8 +941,8 @@ function begin(){if(testAd)return;if(!state.active){adOffer=null;refreshAds()}if
   let hudTime=-Infinity,rafId=0,hiddenSince=null;function updateFrameHUD(now){if(now-hudTime<100)return;hudTime=now;condition();if(tutorial.step===2)setText(document.getElementById('tutorialProgress'),'Step 3 / 7 · '+Math.min(10,tutorial.tiles)+'/10 tiles');updateHUD()}
   function tick(now){rafId=0;if(hiddenSince!==null||document.hidden)return;if(shouldFrame(now)){const before=performance.now();simulateFrame(now);if(document.getElementById('historyOverlay').hidden||openBoothIndex>=0)performanceTick(now,performance.now()-before);else{fpsCount=0;fpsStart=0;frameCost=0}}rafId=requestAnimationFrame(tick)}
   function startLoop(){if(!rafId&&!document.hidden&&hiddenSince===null)rafId=requestAnimationFrame(tick)}
-  function pauseGame(){if(testAd&&testAd.kind!=='offer')closeTestAd(false,false);hideRain();if(hiddenSince!==null||prestiging)return;persist();hiddenSince=Date.now();if(rafId)cancelAnimationFrame(rafId);rafId=0;resetFrameClock()}
-  function resumeGame(){if(document.hidden||prestiging)return;if(hiddenSince!==null){const now=Date.now(),elapsed=Math.min(28800,Math.max(0,(now-hiddenSince)/1000));hiddenSince=null;runOffline(elapsed,now);dispatch();persist();crewStatus();updateHUD();resetFrameClock();if(audio)audio.resume().catch(()=>{})}startLoop()}
+  function pauseGame(){if(testAd&&testAd.kind!=='offer'&&testAd.kind!=='network')closeTestAd(false,false);hideRain();if(hiddenSince!==null||prestiging)return;persist();hiddenSince=Date.now();if(rafId)cancelAnimationFrame(rafId);rafId=0;resetFrameClock()}
+  function resumeGame(){if(document.hidden||prestiging)return;if(hiddenSince!==null){const now=Date.now(),elapsed=Math.min(28800,Math.max(0,(now-hiddenSince)/1000));hiddenSince=null;runOffline(elapsed,now);dispatch();persist();crewStatus();updateHUD();resetFrameClock();if(audio&&testAd?.kind!=='network')audio.resume().catch(()=>{})}startLoop()}
   document.getElementById('hire').onclick=()=>{if(state.money>=350&&biz.workers<hqStage()[2]){state.money-=350;growth.profit-=350;biz.workers++;syncCrew();dispatch();renderCrew();work(0);currentOffers=null;refreshContracts();if(!state.active){chosenProperty=null;showOffers()}persist();updateHUD()}};
   document.getElementById('buyContract').onclick=()=>buyContract(false);document.getElementById('quickBuyContract').onclick=()=>buyContract(true);
   document.getElementById('expand').onclick=()=>{const next=nextHQ();if(next&&state.money>=next[1]){state.money-=next[1];growth.profit-=next[1];biz.hq++;currentOffers=null;refreshContracts();if(!state.active){chosenProperty=null;showOffers()}persist();updateHUD()}};
@@ -920,7 +971,7 @@ el('exportSave').onclick=()=>{const name='crossroads-save-'+Date.now()+'.json',d
 el('exportStoredSave').onclick=()=>{const keys=[saveKey,checkpointKey,backupKey,...(!adTestMode?['crossroads-save','crossroads-equipment','crossroads-ui','crossroads-polish']:[])];const data=JSON.stringify(Object.fromEntries(keys.map(k=>[k,rawSave(k)])),null,2),name='crossroads-protected-'+Date.now()+'.json';if(nativePlatform()){shareNativeFile(name,data).catch(()=>saveStatus('Export not completed. Please try again.'));return}const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 el('importSave').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>20000000)throw Error('File too large');const v=JSON.parse(await file.text());if(!validSnapshot(v))throw Error('Invalid or unsupported save');if(confirm('Import '+(v.company.personal?.name||'company')+'? Cash $'+v.company.money+' · XP '+(v.company.xp||0)+' · '+(v.company.workers||0)+' employees. Current progress will be backed up and replaced.'))replaceSave(v)}catch(err){saveStatus('Import failed: '+err.message)}finally{e.target.value=''}};
 el('restoreSave').onclick=()=>{const v=backups().find(b=>String(b.company.savedAt)===el('backupChoice').value);if(v&&confirm('Restore backup from '+new Date(v.company.savedAt).toLocaleString()+'? Current progress will be backed up.'))try{replaceSave(v)}catch(e){saveStatus('Restore failed: '+e.message)}};
-const GAME_VERSION='1.9.1.5';
+const GAME_VERSION='1.9.2';
 function diagnosticReport(){const dark=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches;return ['Crossroads Landscaping Tycoon — problem report','Version: '+GAME_VERSION,'Reported: '+new Date().toISOString(),'Browser/device: '+(navigator.userAgent||'Unknown'),'Platform: '+(navigator.platform||'Unknown'),'Viewport: '+(window.innerWidth||0)+' × '+(window.innerHeight||0),'Orientation: '+((window.innerWidth||0)>(window.innerHeight||0)?'Landscape':'Portrait'),'Device pixel ratio: '+(window.devicePixelRatio||1),'Appearance: '+(dark?'Dark':'Light'),'Graphics: '+settings.quality+' (effective '+effectiveQuality()+')','Battery saver: '+(settings.batterySaver?'On':'Off'),'FPS: '+(measuredFPS?Math.round(measuredFPS):'Not measured'),'Renderer: '+el('renderStatus').textContent,'Save status: '+(saveError?'Save failed':'No current save error'),'','Player notes:',el('reportNotes').value.trim()||'(None provided)'].join('\n')}
 function previewReport(){const n=el('reportPreview');n.value=diagnosticReport();n.hidden=false;return n.value}
 el('previewReport').onclick=()=>{previewReport();el('reportStatus').textContent='Review the report before sharing.'};

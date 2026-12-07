@@ -119,8 +119,8 @@ const configs=[
           const instrumented=html.replace(tail,()=>`window.__finishContractForCI=()=>{if(!state.active)begin();if(giftOpen)begin();const before={money:state.money,seeds:cosmetics.seeds};for(const g of state.grass)cutGrass(g);return before};`+tail);
           await route.fulfill({response,body:instrumented});
         });
-        await qa.goto(url+'ad-test.html?v=1.9.1.5');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
-        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.1\.5/);
+        await qa.goto(url+'ad-test.html?v=1.9.2');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.2/);
         const before=await qa.evaluate(()=>window.__finishContractForCI());
         await qa.locator('#testAdOverlay').waitFor({state:'visible'});assert.equal(await qa.locator('#testAdTitle').textContent(),'Double your rewards?');
         const amount=async id=>Number((await qa.locator('#'+id).textContent()).replace(/[^0-9]/g,''));
