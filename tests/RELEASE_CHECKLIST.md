@@ -52,3 +52,11 @@ Record device, OS, actual game version, mode (Safari/Home Screen/Android/native)
 - Customer visit history remains intact. Quota-aware backups may rotate fewer than five copies; the primary is never deleted to make room. Large individual saves can still exceed real device capacity; physical quota validation remains required.
 - Fractional offline tick time now persists across reloads. Reports now include edition, origin, last save and checkpoint presence, without company details.
 - Equipment import limits and pending job reward recovery are open for the next update. Live advertising stays disabled. Strict release audit and physical device gates are mandatory before major release.
+
+
+## V1.9.2.3 checkpoint repair candidate
+
+- Actual iPhone report on V1.9.2.2 showed a successful primary write (3,378,071 characters), no checkpoint and an empty backup list. A storage-capacity constraint is strongly suspected, not directly measured.
+- Recovery checkpoints and rotating backups fall back to lossless, checksummed dictionary packing if full JSON cannot fit. The primary save and player export format remain unchanged. Old uncompressed recovery copies remain readable.
+- Regression covers constrained storage, corrupted packed checkpoints, Unicode names, recovery from packed backups and a synthetic company of approximately the reported size. No customer history is removed. If even packed copies exceed capacity or access is denied, keep the explicit warning.
+- Physical iPhone verification is still required. The primary remains bounded by browser storage limits; future growth may require a more scalable storage architecture. The two unrelated release diagnostic findings remain open.

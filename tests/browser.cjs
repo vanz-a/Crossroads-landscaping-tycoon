@@ -88,6 +88,30 @@ const configs=[
         console.log('PASS',theme,'regular company and active lawn persist across page reopen and checkpoint recovery');passed++;
       }finally{await regular.close()}
     }
+    // Real browser storage APIs with a simulated tight checkpoint capacity.
+    // The limit is synthetic, not a claim about the iPhone's actual quota.
+    if(width===390&&theme==='dark'){
+      const tight=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
+      try{
+        await tight.addInitScript(()=>{
+          const key='crossroads-snapshot-v1',cp=key+'-checkpoint',backup='crossroads-backups-v1',set=Storage.prototype.setItem;
+          if(!localStorage.getItem('quota-fixture-installed')){
+            const now=Date.now(),visitLog=Array.from({length:3000},(_,i)=>({number:i+1,at:new Date(now-i*15000).toISOString(),earned:120}));
+            const fixture={schema:1,company:{money:12345,savedAt:now,welcomed:true,tutorial:{step:7},portfolio:[{id:1,surname:'QuotaTest',size:'Small',w:400,h:260,pay:120,time:110,tags:'drive',seed:42,visits:3000,revenue:360000,service:'mow',visitLog}]}};
+            set.call(localStorage,key,JSON.stringify(fixture));set.call(localStorage,'quota-fixture-installed','1');
+          }
+          Storage.prototype.setItem=function(k,v){if(this===localStorage&&(k===cp||k===backup)&&String(v).length>100000)throw new DOMException('Simulated storage quota','QuotaExceededError');return set.call(this,k,v)};
+        });
+        const p=await tight.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        await p.locator('#saveNow').evaluate(n=>n.click());
+        const stored=await p.evaluate(()=>({raw:localStorage.getItem('crossroads-snapshot-v1'),cp:localStorage.getItem('crossroads-snapshot-v1-checkpoint'),backup:localStorage.getItem('crossroads-backups-v1')}));
+        assert.equal(JSON.parse(stored.raw).company.portfolio[0].visitLog.length,3000);assert(stored.cp.startsWith('CRCP1:'));assert(stored.backup.startsWith('CRCP1:'));assert(await p.locator('#saveWarning').evaluate(n=>n.hidden));
+        await p.close();const blank=await tight.newPage();await blank.route(url+'storage-check',r=>r.fulfill({body:'<html></html>',contentType:'text/html'}));await blank.goto(url+'storage-check');await blank.evaluate(()=>localStorage.removeItem('crossroads-snapshot-v1'));await blank.close();
+        const r=await tight.newPage();await r.goto(url);await r.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        const recovered=await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(recovered.company.money,12345);assert.equal(recovered.company.portfolio[0].visitLog.length,3000);assert.match(await r.locator('#saveStatus').textContent(),/checkpoint/);assert(await r.locator('#saveWarning').evaluate(n=>n.hidden));
+        console.log('PASS','dark mobile simulated quota, packed checkpoint recovery and complete history');passed++;
+      }finally{await tight.close();await page.bringToFront()}
+    }
     // Reproduce the player's failure in the regular edition, with the genuine completion event.
     if(width===390){
       const regular=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
