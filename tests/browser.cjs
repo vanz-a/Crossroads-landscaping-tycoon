@@ -70,21 +70,22 @@ const configs=[
     if(width===390){
       const regular=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
       try{
+        await regular.route(url,async route=>{const response=await route.fetch(),html=await response.text(),tail='startLoop();if(document.hidden)pauseGame();';assert(html.includes(tail));await route.fulfill({response,body:html.replace(tail,()=>`window.__activeJobForCI=()=>captureActiveJob();window.__cutForCI=()=>{for(const g of state.grass.filter(g=>!g.cut).slice(0,20))cutGrass(g);state.player.x=180;state.player.y=150;state.time=42;};`+tail)})});
         const p=await regular.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         await p.locator('#personalName').evaluate(n=>{n.value='Persistence Test Company'});await p.locator('#saveName').evaluate(n=>n.click());
-        await p.locator('#saveNow').evaluate(n=>n.click());
+        await p.evaluate(()=>window.__cutForCI());await p.locator('#saveNow').evaluate(n=>n.click());
         const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
-        assert.equal(saved.company.personal.name,'Persistence Test Company');
+        assert.equal(saved.company.personal.name,'Persistence Test Company');assert.equal(saved.company.activeJob.cut.length,20);assert.equal(saved.company.activeJob.player.x,180);
         assert.equal(await p.locator('#saveWarning').evaluate(n=>n.hidden),true);
         await p.close();
         const r=await regular.newPage();await r.goto(url);await r.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         const reopened=await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
-        assert.equal(reopened.company.personal.name,saved.company.personal.name);assert.equal(reopened.company.money,saved.company.money);assert.equal(reopened.company.cosmetics.seeds,saved.company.cosmetics.seeds);
+        assert.equal(reopened.company.personal.name,saved.company.personal.name);assert.equal(reopened.company.money,saved.company.money);assert.equal(reopened.company.cosmetics.seeds,saved.company.cosmetics.seeds);assert.deepEqual(reopened.company.activeJob.cut,saved.company.activeJob.cut);const restoredJob=await r.evaluate(()=>window.__activeJobForCI());assert.deepEqual(restoredJob.cut,saved.company.activeJob.cut);assert.equal(restoredJob.contractId,saved.company.activeJob.contractId);assert.equal(restoredJob.player.x,180);assert(Math.abs(restoredJob.time-saved.company.activeJob.time)<8);
         await r.close();const storagePage=await regular.newPage();await storagePage.route(url+'storage-check',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));await storagePage.goto(url+'storage-check');
         await storagePage.evaluate(()=>localStorage.removeItem('crossroads-snapshot-v1'));await storagePage.close();
         const recovery=await regular.newPage();await recovery.goto(url);await recovery.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         assert.equal(await recovery.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company.personal.name),'Persistence Test Company');assert.match(await recovery.locator('#saveStatus').textContent(),/checkpoint/);
-        console.log('PASS',theme,'regular company persists across page reopen and checkpoint recovery');passed++;
+        console.log('PASS',theme,'regular company and active lawn persist across page reopen and checkpoint recovery');passed++;
       }finally{await regular.close()}
     }
     // Reproduce the player's failure in the regular edition, with the genuine completion event.
@@ -119,7 +120,7 @@ const configs=[
           const instrumented=html.replace(tail,()=>`window.__finishContractForCI=()=>{if(!state.active)begin();if(giftOpen)begin();const before={money:state.money,seeds:cosmetics.seeds};for(const g of state.grass)cutGrass(g);return before};`+tail);
           await route.fulfill({response,body:instrumented});
         });
-        await qa.goto(url+'ad-test.html?v=1.9.2');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        await qa.goto(url+'ad-test.html?v=1.9.2.1');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.2/);
         const before=await qa.evaluate(()=>window.__finishContractForCI());
         await qa.locator('#testAdOverlay').waitFor({state:'visible'});assert.equal(await qa.locator('#testAdTitle').textContent(),'Double your rewards?');

@@ -44,3 +44,11 @@ Record device, OS, actual game version, mode (Safari/Home Screen/Android/native)
 - Real iPhone and Android acceptance recorded; device memory, storage and long-session behavior checked.
 - Keep real ads disabled until approved commercial site, consent, policy and provider test verification are complete; app stores require separate native qualification.
 - No production game changes or real ad activation in this diagnostic commit.
+
+## V1.9.2.1 repair candidate
+
+- Active-lawn restoration, player position, job timer, session seed tally, checkpoint recovery and layout seed consistency now pass isolated diagnostics. The browser suite includes a real mobile-viewport fresh-page reopen test; a physical iPhone Home Screen app is still required to verify the reported issue.
+- Five-second foreground autosaves and immediate job-start/background saves reduce unplanned loss. Browser process termination can still prevent a final write; export an important company before applying an update.
+- Customer visit history remains intact. Quota-aware backups may rotate fewer than five copies; the primary is never deleted to make room. Large individual saves can still exceed real device capacity; physical quota validation remains required.
+- Fractional offline tick time now persists across reloads. Reports now include edition, origin, last save and checkpoint presence, without company details.
+- Equipment import limits and pending job reward recovery are open for the next update. Live advertising stays disabled. Strict release audit and physical device gates are mandatory before major release.

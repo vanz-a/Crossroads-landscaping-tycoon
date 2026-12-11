@@ -353,6 +353,12 @@ test('studio branding leaves player company and saved settings unchanged',()=>{
  const f=makeFixture();f.company.personal={name:'My Landscaping',logo:'tree'};f.polish={musicVol:0,equipmentVol:30,environmentVol:25,haptics:false};const e=environment(source,f,false);
  assert.equal(e.t.personal.name,'My Landscaping');assert.equal(e.t.personal.logo,'tree');assert.equal(e.t.polish.musicVol,0);e.t.save();const saved=JSON.parse(e.storage.get(primary));assert.equal(saved.company.personal.name,'My Landscaping');assert.equal(saved.polish.musicVol,0);assert(el(e,'developerAbout').textContent.includes('Developed by VANZ-A Game Design'));
 });
+test('active lawn resumes from a saved company and pays completed contract only once',()=>{
+ const a=environment(source,rich(),false),t=a.t;for(const g of t.state.grass.slice(0,20))t.cutGrass(g);t.state.time=42;t.state.player.x=180;t.state.player.y=150;t.state.player.dir=1;t.save();
+ const saved=JSON.parse(a.storage.get(primary));assert.equal(saved.company.activeJob.cut.length,20);const b=environment(source,saved,false),r=b.t;
+ assert.equal(r.property.id,saved.company.activeJob.contractId);assert.equal(r.cutCount,20);assert.equal(r.state.time,42);assert.equal(r.state.player.x,180);assert.equal(r.state.player.y,150);assert.equal(r.jobSeeds,saved.company.activeJob.jobSeeds);assert.equal(r.cosmetics.seeds,saved.company.cosmetics.seeds);assert.equal(r.state.money,saved.company.money);assert.equal(r.rewards.tiles,saved.company.rewards.tiles);
+ const before=r.biz.jobs;for(const g of r.state.grass)r.cutGrass(g);r.simulateFrame(1000);assert.equal(r.biz.jobs,before+1);const completed=JSON.parse(b.storage.get(primary));assert.equal(completed.company.activeJob,undefined);const c=environment(source,completed,false);assert.equal(c.t.biz.jobs,before+1);assert.equal(c.t.state.money,completed.company.money);
+});
 test('V1.9.2 rewards double only the last finished contract net and seeds, once',()=>{
  const f=rich();f.company.ads={qa:true,playSeconds:0};const e=environment(source,f,false,false,true),t=e.t;el(e,'loadingScreen').hidden=true;assert(t.adTestMode);assert(!el(e,'adRewards').hidden);assert(!e.storage.has(primary));assert(e.storage.has('crossroads-adtest-snapshot-v1'));
  assert(!el(e,'seedAd'));assert(!el(e,'boostAd'));assert(!t.openTestAd('offer'));
