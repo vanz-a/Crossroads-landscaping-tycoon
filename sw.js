@@ -1,7 +1,7 @@
 // Crossroads offline shell. Change CACHE_VERSION whenever shell files change.
 // Install is atomic; an update waits without changing the active game's assets.
 const CACHE_PREFIX = 'crossroads-shell-';
-const CACHE_VERSION = '1.9.2.6-r2';
+const CACHE_VERSION = '1.9.2.6.1';
 const CACHE = CACHE_PREFIX + CACHE_VERSION;
 const FILES = ['./','./index.html','./manifest.webmanifest','./privacy.html','./assets/vanz-a-logo.webp','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/three-0.160.1.min.js','./assets/THREE-LICENSE.txt'];
 self.addEventListener('install', event => {

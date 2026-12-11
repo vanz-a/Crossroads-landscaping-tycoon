@@ -97,3 +97,5 @@ The two remaining software diagnostic failures are addressed. An earned but uncl
 Local validation: 30/30 save tests, 19/19 ad tests, 39 diagnostic passes, zero diagnostic failures, five untested physical/provider scenarios. The full release gate remains blocked until critical physical-device validation is complete. Hosted gameplay, browser and packaging regression and native builds are separate checks.
 
 The initial hosted test caught a resumed-lawn completion lacking a generated display name. The follow-up patch derives that name from the saved customer surname and uses a fresh service-worker cache revision. The existing resumed-lawn regression now checks the pending record name too.
+
+The corrected playable build is labeled V1.9.2.6.1 to keep the application and cache versions synchronized; the initial V1.9.2.6 candidate is superseded.
