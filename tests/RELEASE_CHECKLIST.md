@@ -1,0 +1,46 @@
+# Crossroads pre-release QA and diagnostic register
+
+Baseline: V1.9.2, game source commit `633998ba3b0314d4413a5bbd536413741c4ce352` (Dec 10, 2026 assessment). The game source is unchanged by this diagnostic update. Re-run the full regression and the release diagnostic after each candidate build; never infer a physical-device pass from a simulator.
+
+## Existing regression coverage
+
+The baseline GitHub Actions regression job passed 26 save, 19 ad, 85 gameplay, and 42 browser checks (172 total), plus the packaging suite. Coverage includes startup, five seasonal services, contracts, money/XP, equipment, employees, 50-employee stress, HQ, cosmetics, achievements, prestige, camera/joystick, dark/light layout, 2D fallback, real Chromium with software WebGL, and service-worker caching and offline reload. Native packaging also passed. These are isolated automated checks, not tests on a player's iPhone.
+
+## Expanded audit findings
+
+| Priority | Finding | Evidence / expected fix |
+|---|---|---|
+| Critical | Active job resets on process restart | Snapshot omits active contract, cut tiles, player position, remaining time and per-job seed tally. User confirmed iPhone Home Screen app behavior. Save/restore must preserve the same job and avoid duplicating completed rewards. |
+| High | Large company storage pressure | A synthetic 50-customer, 20,000-visit history uses about 2.30 MiB per snapshot in a UTF-16 byte model. Multiple copies exceed a simulated 5 MiB limit. Actual iOS quota/eviction behavior is unmeasured. Test bounded history/storage and recovery without blindly deleting data. |
+| Medium | Short offline intervals lose fractional ticks | A single 140-second batch advances 9 ticks; ten 14-second batches advance none. Carry fractional time safely across pause/restart; retain eight-hour cap and idempotency. |
+| Medium | Pending reward disappears on reopen | Last completed job bonus offer is held only in memory; regular base cash/seeds remain. The product currently expires offers when a new job begins. Decide whether an involuntary restart should preserve the offer; never reward twice or without viewing. |
+| Medium | Import accepts equipment upgrades above level 10 | Normal shop cap is 10; imported speed level 1000 passes current validator. Enforce safe range while preserving legitimate legacy saves. This is an offline save-integrity issue, not evidence of an exploit by a real player. |
+| Medium | Diagnostic report lacks save context | Include edition, origin, last successful write/checkpoint and storage status, without company name, balance, or save contents. |
+
+`release-diagnostic.cjs` checks the active-job serialization contract (`activeJob`, including `player` and `jobSeeds`) and expected restoration invariants. When a fix changes the schema, evolve the test with the real restore implementation; do not merely add a dummy field to satisfy assertions. Its isolated setup/validation fixtures are not full browser simulations. Known failures must remain visible until fixed or explicitly dispositioned.
+
+## Physical-device acceptance checklist
+
+Record device, OS, actual game version, mode (Safari/Home Screen/Android/native), and Pass/Fail/Not tested for every row. Use a disposable company or export a backup before testing. Run online and offline when appropriate. Do not delete the user's original saved data.
+
+| Area | Required scenarios | Status at baseline |
+|---|---|---|
+| Launch | Cold start, warm reopen, offline startup, refresh/update; no black screen | Not tested on physical device in this audit |
+| Persistence | Mid-job background, force-quit, reboot; same contract and cut tiles, cash, seeds, equipment, crew, timer and position; no duplicate payout | Fail (user report and code; fix needs device verification) |
+| Save recovery | Manual save, export/import, old format migration, corrupt primary, quota full, multiple tabs, different-origin transfer | Not tested on physical device |
+| Contracts | Every service and size, switch/drop, seasonal work, completion, payment/history, no unwinnable layout | Not tested on physical device in this audit |
+| Equipment | Purchase/equip/resell, fuel empty, wear 100%, upgrades, automation, transportation, insufficient funds | Not tested on physical device in this audit |
+| Employees | Hire, assign, specialization, training, payroll, 8-hour offline cap, rapid background/resume, 50-employee late-game | Not tested on physical device in this audit |
+| Rewards | Daily/login/achievement, prestige gate, cosmetics, duplicate claim prevention | Not tested on physical device in this audit |
+| Controls | Joystick and action together, close/orient/reopen, fullscreen, zoom, rotate, menu tap targets, audio pause/resume | Not tested on physical device in this audit |
+| Graphics | Light/dark, portrait/landscape, low quality, battery saver, 30-minute soak, low-memory conditions | Not tested on physical device in this audit |
+| Ads | Optional simulated double net cash/seeds; skip, close, interrupt, reward exactly once; actual consent and provider test ads only on approved host | Simulation automated pass; actual provider not tested |
+| Installation | iOS and Android physical install/relaunch/update, native export/share, store build version and privacy disclosures | Not tested on physical device |
+
+## Release gate
+
+- No unresolved critical failures or critical not-tested cases. High-risk failures must be fixed and retested or consciously deferred with documented rationale.
+- All baseline automated suites green on the release candidate; new release diagnostic passing (or explicitly dispositioned tests).
+- Real iPhone and Android acceptance recorded; device memory, storage and long-session behavior checked.
+- Keep real ads disabled until approved commercial site, consent, policy and provider test verification are complete; app stores require separate native qualification.
+- No production game changes or real ad activation in this diagnostic commit.

@@ -2,13 +2,14 @@
   "name": "crossroads-landscaping-tycoon",
   "version": "1.9.0",
   "private": true,
-  "description": "Crossroads Landscaping Tycoon — web and native packaging",
+  "description": "Crossroads Landscaping Tycoon \u2014 web and native packaging",
   "scripts": {
     "test": "node tests/save.cjs && node tests/ads.cjs && node tests/game.cjs",
     "test:browser": "node tests/browser.cjs",
     "build:web": "node scripts/build-web.cjs",
     "native:sync": "npm run build:web && cap sync",
-    "test:packaging": "node tests/packaging.cjs"
+    "test:packaging": "node tests/packaging.cjs",
+    "test:release": "node tests/release-diagnostic.cjs"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",

@@ -22,3 +22,9 @@ V1.9.0.13: Startup sequence and About credits are checked at all eight browser v
 V1.9.1: `node tests/ads.cjs` verifies simulated reward completion/cancellation, cooldown boundaries, isolated save keys and interstitial eligibility. The regular edition has no ads. Open `?adTest=1` for separate test progress; no network SDK, tracking or real purchases are configured. The native package version remains 1.9.0 until store-build qualification.
 
 V1.9.1.1: the only optional rewarded ad now doubles exactly the previous completed personal contract’s net cash and seeds collected during that contract. The offer is optional, expires when declined or a new contract begins, and grants nothing when cancelled. Legacy ad-save fields remain valid; standalone rewards/boosts no longer apply. Real ads remain disconnected.
+
+## Expanded pre-release diagnostic
+
+Run `npm run test:release` before a release. This dependency-free suite exercises extracted production logic and reports PASS, FAIL and NOT TESTED. A nonzero exit means a diagnostic requirement failed. `npm run test:release -- --report-only` is for triage while known defects are open; it is **not** a release approval. `--json` also emits structured results. The physical-device checks must be completed separately. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+
+Do not treat all automated passes as a release certification. Some checks use deliberately constrained fixtures and simulated storage. Preserve real saves, test with disposable companies, and keep live advertising disabled until approval and on-device validation.
