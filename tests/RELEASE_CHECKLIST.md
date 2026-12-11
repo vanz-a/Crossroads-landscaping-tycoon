@@ -60,3 +60,19 @@ Record device, OS, actual game version, mode (Safari/Home Screen/Android/native)
 - Recovery checkpoints and rotating backups fall back to lossless, checksummed dictionary packing if full JSON cannot fit. The primary save and player export format remain unchanged. Old uncompressed recovery copies remain readable.
 - Regression covers constrained storage, corrupted packed checkpoints, Unicode names, recovery from packed backups and a synthetic company of approximately the reported size. No customer history is removed. If even packed copies exceed capacity or access is denied, keep the explicit warning.
 - Physical iPhone verification is still required. The primary remains bounded by browser storage limits; future growth may require a more scalable storage architecture. The two unrelated release diagnostic findings remain open.
+
+
+## V1.9.2.3 physical iPhone playtest — Dec 10, 2026 (local)
+
+Regular iPhone Home Screen app, player-reported:
+- Save warning disappeared — PASS.
+- Manual save — PASS.
+- Company survives reopening — PASS.
+- Unfinished lawn survives reopening — PASS.
+- Completing a contract causes no save warning — PASS.
+
+The reported save defect is resolved in the tested scenarios. Force-quit, OS eviction, physical Android/native and long-session performance remain separately unverified. The V1.9.2.3 regression (run 48695332860) passed 28 save, 19 ads, 86 gameplay, 43 browser and 18 packaging checks; Android debug and iOS simulator builds also passed. The expanded diagnostic reports 34 pass, 2 known failures and 5 not tested.
+
+## V1.9.2.4 performance repair candidate
+
+Player reported substantial lag mowing alongside two or more employees and occasional solo lag. Automatic large recovery packing moves into a Web Worker when supported; primary writes, explicit manual saves, job completion and background lifecycle saves remain synchronous. Seed pickups update the wallet immediately and are persisted in the normal 5-second autosave or at lifecycle/job-completion boundaries rather than triggering an entire save for each pickup. Old worker outputs cannot overwrite a newer save. Employees reuse detour waypoints and throttle retries; high-DPI scenes with multiple employees reduce render resolution, shadow refresh frequency and clipping particle count without changing the stored graphics setting or employee productivity. Physical FPS and responsiveness must be retested.
