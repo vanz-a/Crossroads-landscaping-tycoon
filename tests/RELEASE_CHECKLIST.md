@@ -76,3 +76,12 @@ The reported save defect is resolved in the tested scenarios. Force-quit, OS evi
 ## V1.9.2.4 performance repair candidate
 
 Player reported substantial lag mowing alongside two or more employees and occasional solo lag. Automatic large recovery packing moves into a Web Worker when supported; primary writes, explicit manual saves, job completion and background lifecycle saves remain synchronous. Seed pickups update the wallet immediately and are persisted in the normal 5-second autosave or at lifecycle/job-completion boundaries rather than triggering an entire save for each pickup. Old worker outputs cannot overwrite a newer save. Employees reuse detour waypoints and throttle retries; high-DPI scenes with multiple employees reduce render resolution, shadow refresh frequency and clipping particle count without changing the stored graphics setting or employee productivity. Physical FPS and responsiveness must be retested.
+
+
+## V1.9.2.4 physical iPhone playtest
+
+Player reported PASS for solo mowing, mowing with one employee, mowing with two or more employees, no noticeable autosave freezing, employee obstacle navigation, and company/lawn save persistence. Remaining feedback: several seconds between lawn completion and the reward offer. Hosted regression, native build, and deployment completed successfully. This acceptance is limited to the scenarios reported, not exhaustive device performance.
+
+## V1.9.2.5 completion responsiveness candidate
+
+Completion previously refreshed all visit history rows twice, including while the history overlay was closed. The history list now builds only on explicit viewing/sorting, and each customer's visit details are loaded newest-first in pages of 100. Complete visit records remain in the save; closing history discards only the rendered UI. Completion retains a verified synchronous primary save before showing the offer, uses background recovery packing when supported, and avoids duplicate refresh. Browser/game regression exercises a large customer history and verifies same-tick popup construction, bounded history rendering, complete saved visit records, and older-visit access. Physical iPhone popup timing remains to be tested.

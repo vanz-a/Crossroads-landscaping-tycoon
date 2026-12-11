@@ -102,6 +102,7 @@ const configs=[
           }
           Storage.prototype.setItem=function(k,v){if(this===localStorage&&(k===cp||k===backup)&&String(v).length>100000)throw new DOMException('Simulated storage quota','QuotaExceededError');return set.call(this,k,v)};
         });
+        await tight.route(url,async route=>{const response=await route.fetch(),html=await response.text(),tail='startLoop();if(document.hidden)pauseGame();';assert(html.includes(tail));await route.fulfill({response,body:html.replace(tail,()=>`window.__finishLargeContractForCI=()=>{for(const g of state.grass)cutGrass(g);simulateFrame(performance.now());return {open:!el('testAdOverlay').hidden,rows:el('contractList').querySelectorAll('.history-visit').length};};`+tail)})});
         const p=await tight.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         await p.waitForFunction(()=>{document.querySelector('#previewReport').click();return document.querySelector('#reportPreview').value.includes('Checkpoint format: packed (background)')&&localStorage.getItem('crossroads-snapshot-v1-checkpoint')?.startsWith('CRCP1:')&&document.querySelector('#saveWarning').hidden});
         await p.locator('#saveNow').evaluate(n=>n.click());
@@ -111,6 +112,10 @@ const configs=[
         const r=await tight.newPage();await r.goto(url);await r.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         const recovered=await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(recovered.company.money,12345);assert.equal(recovered.company.portfolio[0].visitLog.length,5000);await r.waitForFunction(()=>localStorage.getItem('crossroads-snapshot-v1-checkpoint')?.startsWith('CRCP1:')&&document.querySelector('#saveWarning').hidden);assert.match(await r.locator('#saveStatus').textContent(),/checkpoint/);assert(await r.locator('#saveWarning').evaluate(n=>n.hidden));
         console.log('PASS','dark mobile simulated quota, packed checkpoint recovery and complete history');passed++;
+        const finish=await r.evaluate(()=>window.__finishLargeContractForCI());assert.deepEqual(finish,{open:true,rows:0});assert.equal(await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company.portfolio[0].visitLog.length),5001);
+        await r.locator('#testAdCancel').click();await r.locator('#historyOpen').evaluate(n=>n.click());assert.equal(await r.locator('#contractList .history-visit').count(),0);
+        await r.locator('#contractList details').first().evaluate(n=>n.open=true);await r.waitForFunction(()=>document.querySelectorAll('#contractList .history-visit').length===100);await r.locator('#contractList .history-more').first().click();assert.equal(await r.locator('#contractList .history-visit').count(),200);await r.locator('#historyClose').evaluate(n=>n.click());assert.equal(await r.locator('#contractList .history-visit').count(),0);
+        console.log('PASS','large history completion opens reward in same simulation tick; visit history loads in pages');passed++;
       }finally{await tight.close();await page.bringToFront()}
     }
     // Reproduce the player's failure in the regular edition, with the genuine completion event.
