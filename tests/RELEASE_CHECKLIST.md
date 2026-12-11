@@ -85,3 +85,7 @@ Player reported PASS for solo mowing, mowing with one employee, mowing with two 
 ## V1.9.2.5 completion responsiveness candidate
 
 Completion previously refreshed all visit history rows twice, including while the history overlay was closed. The history list now builds only on explicit viewing/sorting, and each customer's visit details are loaded newest-first in pages of 100. Complete visit records remain in the save; closing history discards only the rendered UI. Completion retains a verified synchronous primary save before showing the offer, uses background recovery packing when supported, and avoids duplicate refresh. Browser/game regression exercises a large customer history and verifies same-tick popup construction, bounded history rendering, complete saved visit records, and older-visit access. Physical iPhone popup timing remains to be tested.
+
+## V1.9.2.5 physical iPhone playtest
+
+Player reported PASS for all six checks: reward popup appears promptly after completing a lawn; cash and seeds awarded correctly; customer history displays correctly; older visits remain accessible; mowing remains smooth; company progress saves correctly. No additional feedback. The reported completion delay is resolved in these tested scenarios. This does not verify interrupted reward recovery, real network ads, physical Android/native installation, or long-session performance. The two previously identified release diagnostic failures (equipment import upgrade limits and unclaimed post-job reward recovery) remain open.
