@@ -381,4 +381,19 @@ test('V1.9.2 rewards double only the last finished contract net and seeds, once'
  t.begin();t.ads.playSeconds+=899;for(const g of t.state.grass)t.cutGrass(g);e.frame(40);assert.match(el(e,'testAdTitle').textContent,/Double your rewards/);click(e,'testAdCancel');assert(el(e,'testAdOverlay').hidden);
  const normal=environment(source,rich(),false);assert(!normal.t.adTestMode);assert(!el(normal,'adRewards').hidden);assert(!normal.t.openTestAd('offer'));assert(normal.storage.has(primary));assert(!normal.storage.has('crossroads-adtest-snapshot-v1'));
 });
+test('pending contract reward survives restart, interrupted ad, and claim or skip exactly once',()=>{
+ for(const qa of [false,true]){
+  const f=rich();f.company.ads={qa,playSeconds:0};const key=qa?'crossroads-adtest-snapshot-v1':primary;
+  const e=environment(source,f,false,false,qa),t=e.t;el(e,'loadingScreen').hidden=true;
+  const tile=t.state.grass.find(g=>g.height===5),random=Math.random;try{Math.random=()=>0;t.cutGrass(tile)}finally{Math.random=random}
+  for(const g of t.state.grass)t.cutGrass(g);e.frame(40);
+  const done=JSON.parse(e.storage.get(key)),offer=done.company.adOffer;assert(offer&&offer.net>0&&offer.seeds>0);assert.equal(done.company.activeJob,undefined);
+  const reopen=()=>{const r=environment(source,done,false,false,qa);el(r,'loadingScreen').hidden=true;r.t.simulateFrame(1000);assert.equal(r.t.state.done,true);assert.equal(r.t.state.active,false);assert.equal(r.t.state.money,done.company.money);assert.equal(r.t.cosmetics.seeds,done.company.cosmetics.seeds);assert(!el(r,'testAdOverlay').hidden);return r};
+  const r=reopen();click(r,'testAdComplete');r.hide();r.show();r.t.simulateFrame(1000);assert.equal(r.t.state.money,done.company.money);assert.equal(el(r,'testAdTitle').textContent,'Double your rewards?');
+  const a=reopen();click(a,'testAdComplete');click(a,'testAdComplete');click(a,'testAdComplete');const claimed=JSON.parse(a.storage.get(key));
+  assert.equal(claimed.company.adOffer,undefined);assert.equal(claimed.company.money,done.company.money+offer.net);assert.equal(claimed.company.cosmetics.seeds,done.company.cosmetics.seeds+offer.seeds);assert.equal(claimed.company.jobs,done.company.jobs);
+  const b=environment(source,claimed,false,false,qa);assert(!b.t.openTestAd('offer'));assert.equal(b.t.state.money,claimed.company.money);
+  const c=reopen();click(c,'testAdCancel');const skipped=JSON.parse(c.storage.get(key));assert.equal(skipped.company.adOffer,undefined);assert.equal(skipped.company.money,done.company.money);assert.equal(skipped.company.cosmetics.seeds,done.company.cosmetics.seeds);assert(!environment(source,skipped,false,false,qa).t.openTestAd('offer'));
+ }
+});
 console.log('GAME:',pass,'passed,',fail,'failed');if(fail)process.exitCode=1;

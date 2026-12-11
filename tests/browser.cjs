@@ -136,6 +136,17 @@ const configs=[
         await p.evaluate(()=>window.__finishContractForCI());await p.locator('#testAdOverlay').waitFor({state:'visible'});const cash=await amount('money'),wallet=await amount('seedCount');await p.locator('#testAdCancel').click();assert.equal(await amount('money'),cash);assert.equal(await amount('seedCount'),wallet);
         const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(saved.company.money,cash);assert.equal(saved.company.cosmetics.seeds,wallet);assert.equal(saved.company.ads.qa,false);assert.equal(await p.evaluate(()=>localStorage.getItem('crossroads-adtest-snapshot-v1')),null);
         console.log('PASS',theme,'regular contract completion offers optional reward, correct totals and skip');passed++;
+        if(theme==='dark'){
+          await p.evaluate(()=>window.__finishContractForCI());await p.locator('#testAdOverlay').waitFor({state:'visible'});
+          const pending=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company);assert(pending.adOffer);
+          await p.locator('#testAdComplete').click();await p.reload();await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+          await p.locator('#testAdOverlay').waitFor({state:'visible'});assert.equal(await p.locator('#testAdTitle').textContent(),'Double your rewards?');
+          assert.equal(await amount('money'),pending.money);assert.equal(await amount('seedCount'),pending.cosmetics.seeds);assert.equal(await amount('testAdCashBefore'),pending.adOffer.net);assert.equal(await amount('testAdSeedsBefore'),pending.adOffer.seeds);
+          await p.locator('#testAdComplete').click();await p.locator('#testAdComplete').click();await p.locator('#testAdOverlay').waitFor({state:'hidden'});
+          const claimed=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company);assert.equal(claimed.adOffer,undefined);assert.equal(claimed.money,pending.money+pending.adOffer.net);assert.equal(claimed.cosmetics.seeds,pending.cosmetics.seeds+pending.adOffer.seeds);assert.equal(claimed.jobs,pending.jobs);
+          await p.reload();await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);assert(await p.locator('#testAdOverlay').evaluate(n=>n.hidden));assert.equal(await amount('money'),claimed.money);
+          console.log('PASS','dark mobile interrupted reward restores once and cannot replay');passed++;
+        }
       }finally{await regular.close();await page.bringToFront()}
     }
     // Exercise the real completed-contract event on the separate QA URL, not just the popup markup.

@@ -89,3 +89,9 @@ Completion previously refreshed all visit history rows twice, including while th
 ## V1.9.2.5 physical iPhone playtest
 
 Player reported PASS for all six checks: reward popup appears promptly after completing a lawn; cash and seeds awarded correctly; customer history displays correctly; older visits remain accessible; mowing remains smooth; company progress saves correctly. No additional feedback. The reported completion delay is resolved in these tested scenarios. This does not verify interrupted reward recovery, real network ads, physical Android/native installation, or long-session performance. The two previously identified release diagnostic failures (equipment import upgrade limits and unclaimed post-job reward recovery) remain open.
+
+## V1.9.2.6 stability candidate
+
+The two remaining software diagnostic failures are addressed. An earned but unclaimed contract reward is now written atomically with the completed contract, retained through app restart, and cleared with the bonus or explicit skip. Backgrounding a simulated rewarded ad does not award anything; the offer remains available on return. No completed contract is replayed. New imports require integer upgrade levels 1–10; existing legacy saves with higher or fractional positive values are normalized to supported levels while preserving their cash and customer history. Device and live-provider verification remain required.
+
+Local validation: 30/30 save tests, 19/19 ad tests, 39 diagnostic passes, zero diagnostic failures, five untested physical/provider scenarios. The full release gate remains blocked until critical physical-device validation is complete. Hosted gameplay, browser and packaging regression and native builds are separate checks.
