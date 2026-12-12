@@ -127,7 +127,7 @@ const configs=[
           const key='crossroads-snapshot-v1',set=Storage.prototype.setItem;
           if(!localStorage.getItem('compact-fixture')){
             const now=Date.now(),visitLog=Array.from({length:6000},(_,i)=>({number:i+1,at:new Date(now-i*15000).toISOString(),earned:120}));
-            const fixture={schema:1,company:{money:12345,savedAt:now,jobs:10,xp:1000,workers:2,hq:1,hqVersion:2,welcomed:true,tutorial:{step:7},portfolio:[{id:1,surname:'Maple',size:'Small',w:400,h:260,pay:200,time:110,tags:'drive walk',hill:false,seed:42,fixedPrice:true,visits:6000,revenue:720000,service:'mow',visitLog}]}};
+            const fixture={schema:1,company:{money:12345,savedAt:now,jobs:10,xp:1000,workers:2,hq:1,hqVersion:2,welcomed:true,tutorial:{step:7},crew:Array.from({length:2},()=>({xp:0,speed:0,efficiency:0,handling:0,specialty:'all',manual:'999',job:null,gear:null,progress:0})),portfolio:[{id:1,surname:'Maple',size:'Small',w:400,h:260,pay:200,time:110,tags:'drive walk',hill:false,seed:42,fixedPrice:true,visits:6000,revenue:720000,service:'mow',visitLog}]}};
             set.call(localStorage,key,JSON.stringify(fixture));set.call(localStorage,'compact-fixture','1');
           }
           Storage.prototype.setItem=function(k,v){if(this===localStorage){let total=String(k).length+String(v).length;for(let i=0;i<this.length;i++){const n=this.key(i);if(n!==k)total+=n.length+this.getItem(n).length}if(total>240000)throw new DOMException('Simulated full storage','QuotaExceededError')}return set.call(this,k,v)};
