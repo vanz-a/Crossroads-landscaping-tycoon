@@ -102,21 +102,49 @@ const configs=[
           }
           Storage.prototype.setItem=function(k,v){if(this===localStorage&&(k===cp||k===backup)&&String(v).length>100000)throw new DOMException('Simulated storage quota','QuotaExceededError');return set.call(this,k,v)};
         });
-        await tight.route(url,async route=>{const response=await route.fetch(),html=await response.text(),tail='startLoop();if(document.hidden)pauseGame();';assert(html.includes(tail));await route.fulfill({response,body:html.replace(tail,()=>`window.__finishLargeContractForCI=()=>{for(const g of state.grass)cutGrass(g);simulateFrame(performance.now());return {open:!el('testAdOverlay').hidden,rows:el('contractList').querySelectorAll('.history-visit').length};};`+tail)})});
+        await tight.route(url,async route=>{const response=await route.fetch(),html=await response.text(),tail='startLoop();if(document.hidden)pauseGame();';assert(html.includes(tail));await route.fulfill({response,body:html.replace(tail,()=>`window.__readStoredForCI=()=>readRecoveryCopy(saveKey);window.__finishLargeContractForCI=()=>{for(const g of state.grass)cutGrass(g);simulateFrame(performance.now());return {open:!el('testAdOverlay').hidden,rows:el('contractList').querySelectorAll('.history-visit').length};};`+tail)})});
         const p=await tight.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
-        await p.waitForFunction(()=>{document.querySelector('#previewReport').click();return document.querySelector('#reportPreview').value.includes('Checkpoint format: packed (background)')&&localStorage.getItem('crossroads-snapshot-v1-checkpoint')?.startsWith('CRCP1:')&&document.querySelector('#saveWarning').hidden});
+        await p.waitForFunction(()=>{document.querySelector('#previewReport').click();return /Checkpoint format: packed \(background\)|Checkpoint format: packed \(primary\)/.test(document.querySelector('#reportPreview').value)&&/^CRC[PS]1:/.test(localStorage.getItem('crossroads-snapshot-v1-checkpoint')||'')&&document.querySelector('#saveWarning').hidden});
         await p.locator('#saveNow').evaluate(n=>n.click());
         const stored=await p.evaluate(()=>({raw:localStorage.getItem('crossroads-snapshot-v1'),cp:localStorage.getItem('crossroads-snapshot-v1-checkpoint'),backup:localStorage.getItem('crossroads-backups-v1')}));
-        assert.equal(JSON.parse(stored.raw).company.portfolio[0].visitLog.length,5000);assert(stored.cp.startsWith('CRCP1:'));assert(stored.backup.startsWith('CRCP1:'));assert(await p.locator('#saveWarning').evaluate(n=>n.hidden));
+        assert.equal((await p.evaluate(()=>window.__readStoredForCI())).company.portfolio[0].visitLog.length,5000);assert(/^CRC[PS]1:/.test(stored.cp));assert(stored.backup.startsWith('CRCP1:'));assert(await p.locator('#saveWarning').evaluate(n=>n.hidden));
         await p.close();const blank=await tight.newPage();await blank.route(url+'storage-check',r=>r.fulfill({body:'<html></html>',contentType:'text/html'}));await blank.goto(url+'storage-check');await blank.evaluate(()=>localStorage.removeItem('crossroads-snapshot-v1'));await blank.close();
         const r=await tight.newPage();await r.goto(url);await r.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
-        const recovered=await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(recovered.company.money,12345);assert.equal(recovered.company.portfolio[0].visitLog.length,5000);await r.waitForFunction(()=>localStorage.getItem('crossroads-snapshot-v1-checkpoint')?.startsWith('CRCP1:')&&document.querySelector('#saveWarning').hidden);assert.match(await r.locator('#saveStatus').textContent(),/checkpoint/);assert(await r.locator('#saveWarning').evaluate(n=>n.hidden));
+        const recovered=await r.evaluate(()=>window.__readStoredForCI());assert.equal(recovered.company.money,12345);assert.equal(recovered.company.portfolio[0].visitLog.length,5000);await r.waitForFunction(()=>/^CRC[PS]1:/.test(localStorage.getItem('crossroads-snapshot-v1-checkpoint')||'')&&document.querySelector('#saveWarning').hidden);assert.match(await r.locator('#saveStatus').textContent(),/checkpoint/);assert(await r.locator('#saveWarning').evaluate(n=>n.hidden));
         console.log('PASS','dark mobile simulated quota, packed checkpoint recovery and complete history');passed++;
-        const finish=await r.evaluate(()=>window.__finishLargeContractForCI());assert.deepEqual(finish,{open:true,rows:0});assert.equal(await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company.portfolio[0].visitLog.length),5001);
+        const finish=await r.evaluate(()=>window.__finishLargeContractForCI());assert.deepEqual(finish,{open:true,rows:0});assert.equal(await r.evaluate(()=>window.__readStoredForCI().company.portfolio[0].visitLog.length),5001);
         await r.locator('#testAdCancel').click();await r.locator('#historyOpen').evaluate(n=>n.click());assert.equal(await r.locator('#contractList .history-visit').count(),0);
         await r.locator('#contractList details').first().evaluate(n=>n.open=true);await r.waitForFunction(()=>document.querySelectorAll('#contractList .history-visit').length===100);await r.locator('#contractList .history-more').first().click();assert.equal(await r.locator('#contractList .history-visit').count(),200);await r.locator('#historyClose').evaluate(n=>n.click());assert.equal(await r.locator('#contractList .history-visit').count(),0);
         console.log('PASS','large history completion opens reward in same simulation tick; visit history loads in pages');passed++;
       }finally{await tight.close();await page.bringToFront()}
+    }
+    // Reproduce a full primary (not just a full checkpoint), then force fresh page
+    // initialization with an expanded employee/HQ lawn and a pending reward.
+    if(width===390&&theme==='dark'){
+      const compact=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,colorScheme:theme,serviceWorkers:'block'});
+      try{
+        await compact.addInitScript(()=>{
+          const key='crossroads-snapshot-v1',set=Storage.prototype.setItem;
+          if(!localStorage.getItem('compact-fixture')){
+            const now=Date.now(),visitLog=Array.from({length:6000},(_,i)=>({number:i+1,at:new Date(now-i*15000).toISOString(),earned:120}));
+            const fixture={schema:1,company:{money:12345,savedAt:now,jobs:10,xp:1000,workers:2,hq:1,hqVersion:2,welcomed:true,tutorial:{step:7},portfolio:[{id:1,surname:'Maple',size:'Small',w:400,h:260,pay:200,time:110,tags:'drive walk',hill:false,seed:42,fixedPrice:true,visits:6000,revenue:720000,service:'mow',visitLog}]}};
+            set.call(localStorage,key,JSON.stringify(fixture));set.call(localStorage,'compact-fixture','1');
+          }
+          Storage.prototype.setItem=function(k,v){if(this===localStorage){let total=String(k).length+String(v).length;for(let i=0;i<this.length;i++){const n=this.key(i);if(n!==k)total+=n.length+this.getItem(n).length}if(total>240000)throw new DOMException('Simulated full storage','QuotaExceededError')}return set.call(this,k,v)};
+        });
+        await compact.route(url,async route=>{const response=await route.fetch(),html=await response.text(),tail='startLoop();if(document.hidden)pauseGame();';assert(html.includes(tail));await route.fulfill({response,body:html.replace(tail,()=>`window.__compactState=()=>readRecoveryCopy(saveKey);window.__compactPartial=()=>{for(const g of state.grass.filter(g=>!g.cut).slice(0,20))cutGrass(g);state.player.x=180;state.player.y=150;state.time=42;return captureActiveJob()};window.__compactFinish=()=>{for(const g of state.grass)cutGrass(g);simulateFrame(performance.now());return adOffer};`+tail)})});
+        let p=await compact.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+        assert(await p.evaluate(()=>localStorage.getItem('crossroads-snapshot-v1').startsWith('CRCS1:')));
+        await p.evaluate(()=>window.__compactPartial());await p.locator('#saveNow').evaluate(n=>n.click());assert(await p.locator('#saveWarning').evaluate(n=>n.hidden));
+        const saved=await p.evaluate(()=>window.__compactState());assert.equal(saved.company.activeJob.cut.length,20);assert(saved.company.activeJob.layout.w>400);assert.equal(saved.company.portfolio[0].visitLog.length,6000);
+        await p.close();p=await compact.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);const reopened=await p.evaluate(()=>window.__compactState());
+        assert.deepEqual(reopened.company.activeJob.cut,saved.company.activeJob.cut);assert.deepEqual(reopened.company.activeJob.layout,saved.company.activeJob.layout);assert.equal(await p.locator('#jobName').textContent(),'Maple Residence');
+        await p.evaluate(()=>window.__compactFinish());await p.locator('#testAdOverlay').waitFor({state:'visible'});const pending=await p.evaluate(()=>window.__compactState());assert.equal(pending.company.adOffer.name,'Maple Residence');assert.equal(pending.company.portfolio[0].visitLog.length,6001);
+        await p.close();p=await compact.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);await p.locator('#testAdOverlay').waitFor({state:'visible'});const unclaimed=await p.evaluate(()=>window.__compactState());assert.deepEqual(unclaimed.company.adOffer,pending.company.adOffer);assert.equal(unclaimed.company.money,pending.company.money);
+        await p.locator('#testAdComplete').click();await p.locator('#testAdComplete').click();await p.locator('#testAdOverlay').waitFor({state:'hidden'});const claimed=await p.evaluate(()=>window.__compactState());assert.equal(claimed.company.money,pending.company.money+pending.company.adOffer.net);assert.equal(claimed.company.cosmetics.seeds,pending.company.cosmetics.seeds+pending.company.adOffer.seeds);assert.equal(claimed.company.adOffer,undefined);assert.equal(claimed.company.jobs,pending.company.jobs);assert(await p.locator('#saveWarning').evaluate(n=>n.hidden));
+        await p.reload();await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);assert(await p.locator('#testAdOverlay').evaluate(n=>n.hidden));assert.equal((await p.evaluate(()=>window.__compactState())).company.money,claimed.company.money);assert.equal((await p.evaluate(()=>window.__compactState())).company.portfolio[0].visitLog.length,6001);
+        console.log('PASS','mobile full primary quota, compact manual save, expanded lawn/offer recovery and one-time claim');passed++;
+      }finally{await compact.close();await page.bringToFront()}
     }
     // Reproduce the player's failure in the regular edition, with the genuine completion event.
     if(width===390){

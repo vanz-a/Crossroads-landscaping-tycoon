@@ -99,3 +99,18 @@ Local validation: 30/30 save tests, 19/19 ad tests, 39 diagnostic passes, zero d
 The initial hosted test caught a resumed-lawn completion lacking a generated display name. The follow-up patch derives that name from the saved customer surname and uses a fresh service-worker cache revision. The existing resumed-lawn regression now checks the pending record name too.
 
 The corrected playable build is labeled V1.9.2.6.1 to keep the application and cache versions synchronized; the initial V1.9.2.6 candidate is superseded.
+
+
+## V1.9.2.6.1 physical iPhone retest — Dec 12, 2026 (local)
+
+Player reported 4/8 pass: build label, no reward for interrupted ad, duplicate bonus prevention, and cash/seeds/customer history. Failed: force-quit unfinished lawn restoration, resumed customer name, pending offer reopening, and manual save without warnings. The player explicitly reported storage full and a complete restart of lawn progress/choice in the iPhone Home Screen bookmark app; smoother shadow animation requested. Release gate remains blocked.
+
+## V1.9.2.6.2 storage and resumed-lawn repair candidate
+
+The current primary can now migrate to a lossless checksummed packed snapshot when a normal write hits quota (or established large-save pressure), without deleting the primary or customer history. The compact primary reuses independently verified visit histories across foreground saves; changed records are recompressed, and the verified primary bytes are reused for the checkpoint immediately. Legacy JSON and CRCP1 recovery data remain readable, and normal player export remains JSON. A valid primary is protected when even compact writes cannot fit. Explicit restore/import still requires protecting the existing company. Do not downgrade an installed game with a new compact primary: older builds may not understand CRCS1. An export is recommended first.
+
+Active jobs now freeze their actual expanded geometry, service, payout and initial time alongside the cut map, seed tally, player position and layout visit. This fixes restoration of employee/HQ-scaled lawns, including the restored customer display name. Legacy layout-only saves try the current scaled offer and then legacy base dimensions when needed; mismatches from older saves cannot always be reconstructed. Pending offer and payout persistence use the same verified primary.
+
+Player and employee shadows in reduced/busy rendering modes now use lightweight soft ground-contact meshes aligned to terrain each rendered frame instead of stepped dynamic shadow-map silhouettes. Real directional shadows are preserved for static scenery and in unthrottled high mode. Real iPhone appearance, performance, storage quota and forced termination are not established by automated tests.
+
+New focused diagnostics cover quota pressure with a 55,000-visit company, exact scaled-lawn restoration, pending offer persistence, corruption fallback, reuse of unchanged histories and shadow geometry. The mobile viewport browser regression additionally exercises a full primary quota, manual save, fresh-page lawn recovery, completion and a one-time resumed reward. Physical iPhone must pass before release. An old build may block Save and apply update when its storage is full; export current progress and protected stored data first, then fully close the Home Screen app and other game tabs to let the waiting worker activate. Never clear the browser's data.

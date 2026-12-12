@@ -396,4 +396,17 @@ test('pending contract reward survives restart, interrupted ad, and claim or ski
   const c=reopen();click(c,'testAdCancel');const skipped=JSON.parse(c.storage.get(key));assert.equal(skipped.company.adOffer,undefined);assert.equal(skipped.company.money,done.company.money);assert.equal(skipped.company.cosmetics.seeds,done.company.cosmetics.seeds);assert(!environment(source,skipped,false,false,qa).t.openTestAd('offer'));
  }
 });
+test('scaled working lawn retains exact layout, name and payout across fresh game initialization',()=>{
+ const f=rich();f.company.workers=2;f.company.hq=1;f.company.crew=Array.from({length:2},()=>({xp:0,speed:0,efficiency:0,handling:0,specialty:'all',manual:'auto',job:null,gear:null,progress:0}));const e=environment(source,f,false),t=e.t;
+ const w=t.property.w,h=t.property.h,pay=t.property.pay,name=t.property.name;assert(w>f.company.portfolio[0].w&&h>f.company.portfolio[0].h);for(const g of t.state.grass.slice(0,20))t.cutGrass(g);t.state.time=42;t.save();
+ const saved=JSON.parse(e.storage.get(primary));assert.equal(saved.company.activeJob.layout.w,w);assert.equal(saved.company.activeJob.layout.pay,pay);const r=environment(source,saved,false),rt=r.t;assert.equal(rt.property.w,w);assert.equal(rt.property.h,h);assert.equal(rt.property.pay,pay);assert.equal(rt.property.name,name);assert.equal(rt.cutCount,20);assert.equal(rt.state.time,42);
+ const before=rt.biz.jobs;for(const g of rt.state.grass)rt.cutGrass(g);rt.simulateFrame(1000);const done=JSON.parse(r.storage.get(primary));assert.equal(done.company.jobs,before+1);assert.equal(done.company.adOffer.name,name);assert.equal(done.company.activeJob,undefined);
+});
+test('medium quality moving shadows follow actors every rendered frame and retain terrain contact',()=>{
+ const e=environment(source,rich()),t=e.t;e.finishBoot();t.setMode('medium');t.draw();
+ const a=e.scene.getObjectByName('player-actor'),shadow=a.getObjectByName('moving-contact-shadow');assert(shadow.visible);assert(!shadow.castShadow);assert(!a.getObjectByName('operator-uniform').castShadow);assert(shadow.material.transparent);assert.equal(shadow.geometry.attributes.position.count,9);
+ const firstX=a.position.x;t.state.player.x+=10;t.draw();assert(a.position.x>firstX);assert(shadow.visible);assert(shadow.geometry.attributes.position.array.every(Number.isFinite));
+ t.setMode('high');t.draw();assert(!shadow.visible);assert(a.getObjectByName('operator-uniform').castShadow);
+ t.setMode('low');t.draw();assert(shadow.visible);assert(!a.getObjectByName('operator-uniform').castShadow);
+});
 console.log('GAME:',pass,'passed,',fail,'failed');if(fail)process.exitCode=1;
