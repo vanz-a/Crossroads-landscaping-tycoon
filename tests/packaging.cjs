@@ -5,6 +5,11 @@ let tests=0;
 function pass(n){tests++;console.log('PASS',n)}
 assert.equal(manifest.display,'standalone');assert.equal(manifest.short_name,'Crossroads');assert.equal(manifest.orientation,'any');assert.equal(manifest.scope,'./');pass('Install manifest and subdirectory scope');
 for(const item of manifest.icons){const b=fs.readFileSync(path.join(root,item.src)),s=item.sizes.split('x').map(Number);assert.equal(b.readUInt32BE(16),s[0]);assert.equal(b.readUInt32BE(20),s[1])}pass('PNG install icons match manifest');
+const checkIcon=(f,size,opaque=false)=>{const b=fs.readFileSync(path.join(root,f));assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(b.readUInt32BE(16),size,f);assert.equal(b.readUInt32BE(20),size,f);if(opaque)assert.equal(b[25],2,f+' must be opaque RGB');return b};
+checkIcon('assets/apple-touch-icon.png',180,true);const storeIcon=checkIcon('store/app-icon-1024.png',1024,true);assert(storeIcon.equals(checkIcon('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',1024,true)));
+for(const [density,launcher,foreground] of [['mdpi',48,108],['hdpi',72,162],['xhdpi',96,216],['xxhdpi',144,324],['xxxhdpi',192,432]]){const base='android/app/src/main/res/mipmap-'+density+'/';checkIcon(base+'ic_launcher.png',launcher);checkIcon(base+'ic_launcher_round.png',launcher);checkIcon(base+'ic_launcher_foreground.png',foreground)}
+pass('iPhone, Android and App Store icon assets have the expected dimensions');
+
 assert.equal(config.appName,'Crossroads');assert.equal(config.webDir,'www');assert(!config.server.url);assert.equal(config.appId,'com.vanza.crossroadslandscaping');pass('Native config uses local bundle and stable app ID');
 assert.match(read('android/app/build.gradle'),/versionName "1.9.0"/);assert.match(read('ios/App/App.xcodeproj/project.pbxproj'),/MARKETING_VERSION = 1.9.0;/);assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'),/C617.1/);pass('Native versions and privacy configuration');
 const source=read('index.html');assert.equal(read('ad-test.html'),source);pass('Direct online QA entry matches current game source');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
@@ -28,6 +33,9 @@ const server=require('./server.cjs')((file,body)=>{
  await p.locator('#tutorialSkip').evaluate(n=>n.click());await p.locator('[data-panel="4"]').evaluate(n=>n.click());
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.waitForFunction(()=>document.querySelector('#appStatus').textContent.includes('Ready for offline play'));
  const cached=await p.evaluate(async version=>{await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-'+version)).keys()).map(x=>x.url)},cacheVersion);assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
+ for(const path of ['manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable-512.png','assets/apple-touch-icon.png'])assert(cached.some(x=>x.endsWith('/'+path)),path+' is missing from offline shell');
+ const appleHref=await p.locator('link[rel="apple-touch-icon"]').getAttribute('href');assert(appleHref.endsWith('?v='+gameVersion));const iconInfo=await p.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel="apple-touch-icon"]').href;await img.decode();return [img.naturalWidth,img.naturalHeight]});assert.deepEqual(iconInfo,[180,180]);pass('Versioned iPhone icon resolves and all install assets are cached');
+
  await p.locator('#saveRecovery').evaluate(n=>n.open=true);await p.locator('#saveNow').evaluate(n=>n.click());
  let save=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert(save.company);
  await c.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#studioSplash img').evaluate(n=>n.decode());assert(await p.locator('#studioSplash img').evaluate(n=>n.naturalWidth===900));await ready();pass('Approved developer brand artwork loads fully offline');

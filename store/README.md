@@ -1,5 +1,5 @@
 # Crossroads Landscaping Tycoon — store listing drafts
-**Version:** 1.9.0 (build 15; game patch 1.9.0.13). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
+**Version:** 1.9.0 (build 15; game patch 1.9.2.6.4). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
 
 ## Draft listing
 - Developer: VANZ-A Game Design (display name subject to store account registration).
@@ -14,7 +14,7 @@
 - Privacy policy: https://vanz-a.github.io/Crossroads-landscaping-tycoon/privacy.html
 - Support: https://github.com/vanz-a/Crossroads-landscaping-tycoon (Settings → Report a problem also supports optional sharing).
 - Ratings, age range, content declarations, platform privacy questionnaires and store review are pending developer review; no rating is claimed.
-- Icon: `app-icon-1024.png` (original, opaque RGB); 512px web icon in assets.
+- Icon: `app-icon-1024.png` (opaque RGB); original angular cyan Crossroads C with mowing stripes and orange accent on midnight navy, matching the VANZ-A app family. Web, maskable, iPhone and native assets use the same artwork.
 - Screenshots: `gameplay-phone.jpg`, `company-phone.jpg`, `settings-dark-phone.jpg` are actual browser game captures at a simulated 1290 × 2796 phone resolution, no mock UI. Obtain device-specific native screenshots during beta; don't represent these as captured on a physical device.
 
 ## Native private beta
