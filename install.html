@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crossroads</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/crossroads-vanza-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/crossroads-vanza-192.png">
+  <link rel="manifest" href="./crossroads-vanza.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Crossroads">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#081229">
+  <script>
+    // Some shortcuts open the bookmarked URL instead of the manifest start URL.
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace('./');
+  </script>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#081229;color:#f5fbff;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:calc(32px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom))}
+    main{width:min(100%,365px)}
+    img{display:block;width:106px;height:106px;margin:0 auto 20px;border-radius:23%;box-shadow:0 0 0 1px #2b4960,0 10px 36px #02081e}
+    h1{font-size:32px;text-align:center;line-height:1.1;letter-spacing:-1px;margin:0}
+    h1 span{display:block;font-size:18px;color:#47dff5;font-weight:600;letter-spacing:0;margin-top:6px}
+    h2{font-size:20px;margin:36px 0 12px;letter-spacing:-.4px}
+    ol{margin:0;padding-left:24px}
+    li{padding-left:5px;margin:10px 0;color:#d2dfef}
+    li::marker{color:#42ddf5;font-weight:700}
+    strong{color:white}
+    aside{font-size:15px;color:#d2dfef;border-left:3px solid #ffad3d;padding:1px 0 1px 13px;margin:24px 0}
+    a{display:block;text-align:center;background:#42ddf5;border-radius:14px;padding:13px;color:#081229;text-decoration:none;font-weight:700}
+    a:focus-visible{outline:3px solid #ffad3d;outline-offset:4px}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="./assets/crossroads-vanza-180.png" width="106" height="106" alt="Cyan Crossroads C with an orange sun">
+    <h1>Crossroads<span>Landscaping Tycoon</span></h1>
+    <h2>Add to your iPhone</h2>
+    <ol>
+      <li>Open this page in <strong>Safari</strong> and tap <strong>Share</strong>.</li>
+      <li>Choose <strong>Add to Home Screen</strong> and turn on <strong>Open as Web App</strong>.</li>
+      <li>Check that the preview shows the cyan C above, then tap <strong>Add</strong>.</li>
+    </ol>
+    <aside>Already playing? Export your save from the old app. Keep it installed until you’ve checked your company in the new one.</aside>
+    <a href="./">Play in browser</a>
+  </main>
+</body>
+</html>

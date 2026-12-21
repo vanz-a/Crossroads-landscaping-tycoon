@@ -33,12 +33,13 @@ const server=require('./server.cjs')((file,body)=>{
  await p.locator('#tutorialSkip').evaluate(n=>n.click());await p.locator('[data-panel="4"]').evaluate(n=>n.click());
  await p.locator('#appDistribution').evaluate(n=>n.open=true);await p.waitForFunction(()=>document.querySelector('#appStatus').textContent.includes('Ready for offline play'));
  const cached=await p.evaluate(async version=>{await navigator.serviceWorker.ready;return (await (await caches.open('crossroads-shell-'+version)).keys()).map(x=>x.url)},cacheVersion);assert(cached.some(x=>x.endsWith('three-0.160.1.min.js')));assert(cached.some(x=>x.endsWith('vanz-a-logo.webp')));pass('Real service worker precaches offline game and 3D renderer');
- for(const path of ['manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable-512.png','assets/apple-touch-icon.png'])assert(cached.some(x=>x.endsWith('/'+path)),path+' is missing from offline shell');
- const appleHref=await p.locator('link[rel="apple-touch-icon"]').getAttribute('href');assert(appleHref.endsWith('?v='+gameVersion));const iconInfo=await p.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel="apple-touch-icon"]').href;await img.decode();return [img.naturalWidth,img.naturalHeight]});assert.deepEqual(iconInfo,[180,180]);pass('Versioned iPhone icon resolves and all install assets are cached');
+ for(const path of ['manifest.webmanifest','crossroads-vanza.webmanifest',...manifest.icons.map(i=>i.src),'assets/icon-192.png','assets/icon-512.png','assets/icon-maskable-512.png','assets/apple-touch-icon.png'])assert(cached.some(x=>x.endsWith('/'+path)),path+' is missing from offline shell');
+ const appleHref=await p.locator('link[rel="apple-touch-icon"]').getAttribute('href');assert.equal(appleHref,'./assets/crossroads-vanza-180.png');const iconInfo=await p.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel="apple-touch-icon"]').href;await img.decode();return [img.naturalWidth,img.naturalHeight]});assert.deepEqual(iconInfo,[180,180]);pass('Distinct iPhone icon path resolves and all install assets are cached');
 
  await p.locator('#saveRecovery').evaluate(n=>n.open=true);await p.locator('#saveNow').evaluate(n=>n.click());
  let save=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert(save.company);
  await c.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#studioSplash img').evaluate(n=>n.decode());assert(await p.locator('#studioSplash img').evaluate(n=>n.naturalWidth===900));await ready();pass('Approved developer brand artwork loads fully offline');
+ const offlineIcon=await p.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel=apple-touch-icon]').href;await img.decode();const m=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();return [img.naturalWidth,m.icons[0].src]});assert.deepEqual(offlineIcon,[180,'assets/crossroads-vanza-180.png']);pass('New iPhone artwork and manifest resolve while offline');
  let offlineSave=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(offlineSave.company.money,save.company.money);pass('Offline reload retains progress and WebGL');
  await p.locator('[data-panel="4"]').evaluate(n=>n.click());await p.locator('#saveRecovery').evaluate(n=>n.open=true);
  let download=p.waitForEvent('download');await p.locator('#exportSave').evaluate(n=>n.click());let d=await download;assert(d.suggestedFilename().endsWith('.json'));assert.equal(JSON.parse(fs.readFileSync(await d.path(),'utf8')).company.money,save.company.money);pass('Real offline save export');
@@ -67,6 +68,7 @@ const server=require('./server.cjs')((file,body)=>{
  assert.match(await np.locator('#appStatus').textContent(),/Installed native app/);assert(await np.locator('#checkAppUpdate').evaluate(n=>n.hidden));assert.equal(await np.locator('#appDistribution a').getAttribute('target'),'_self');pass('Native mode uses bundled assets and does not register a service worker');
  await np.locator('#exportSave').evaluate(n=>n.click());await np.waitForFunction(()=>window.nativeCalls.length===2);
  const calls=await np.evaluate(()=>window.nativeCalls);assert.equal(calls[0].directory,'CACHE');assert.equal(JSON.parse(calls[0].data).schema,1);assert.deepEqual(calls[1].files,['file:///cache/'+calls[0].path]);pass('Native save export routes data to private cache and system share bridge');
+ require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'install-icon.cjs')],{stdio:'inherit'});
  console.log('PACKAGING:',tests,'passed');
  }finally{await b.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
