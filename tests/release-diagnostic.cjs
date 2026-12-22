@@ -1,4 +1,4 @@
-// Crossroads release diagnostic: isolated, dependency-free tests of production logic.
+// Cloverwick release diagnostic: isolated, dependency-free tests of production logic.
 // No live game, publisher account, user saves, or network requests are touched.
 const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm'), assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'index.html'),'utf8');

@@ -1,11 +1,11 @@
-# Crossroads Landscaping Tycoon — store listing drafts
-**Version:** 1.9.0 (build 15; game patch 1.9.2.6.4). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Crossroads.
+# Cloverwick Landscaping Tycoon — store listing drafts
+**Version:** 1.9.0 (build 15; game patch 1.9.2.6.6). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Cloverwick LT.
 
 ## Draft listing
 - Developer: VANZ-A Game Design (display name subject to store account registration).
-- Studio brand asset: [approved VANZ-A logo](../assets/vanz-a-logo.webp), optimized for local loading without changing the artwork. Keep the original studio identity on marketing material; the app icon remains Crossroads-specific.
+- Studio brand asset: [approved VANZ-A logo](../assets/vanz-a-logo.webp), optimized for local loading without changing the artwork. Keep the original studio identity on marketing material; the app icon remains Cloverwick-specific.
 - Marketing credit: Developed by VANZ-A Game Design.
-- Name: Crossroads Landscaping Tycoon (29 characters)
+- Name: Cloverwick Landscaping Tycoon (29 characters)
 - Subtitle / short description: Build your landscaping empire.
 - Category: Games / Simulation
 - Description: Start with a small lawn-mowing job and grow your own landscaping company. Complete mowing, leaf removal, snow removal, seed planting and irrigation contracts. Purchase equipment and upgrades, manage and train a crew, and expand your headquarters from a home garage to a corporate operation. Customize your player and company, unlock rewards, and enjoy relaxed gameplay with changing weather and day/night cycles. Play offline, choose graphics settings for your device, and export or import your local progress.
@@ -14,7 +14,7 @@
 - Privacy policy: https://vanz-a.github.io/Crossroads-landscaping-tycoon/privacy.html
 - Support: https://github.com/vanz-a/Crossroads-landscaping-tycoon (Settings → Report a problem also supports optional sharing).
 - Ratings, age range, content declarations, platform privacy questionnaires and store review are pending developer review; no rating is claimed.
-- Icon: `app-icon-1024.png` (opaque RGB); original angular cyan Crossroads C with mowing stripes and orange accent on midnight navy, matching the VANZ-A app family. Web, maskable, iPhone and native assets use the same artwork.
+- Icon: `app-icon-1024.png` (opaque RGB); Cloverwick Landscaping Tycoon artwork in the VANZ-A app family. Web, maskable, iPhone and native assets use the same artwork.
 - Screenshots: `gameplay-phone.jpg`, `company-phone.jpg`, `settings-dark-phone.jpg` are actual browser game captures at a simulated 1290 × 2796 phone resolution, no mock UI. Obtain device-specific native screenshots during beta; don't represent these as captured on a physical device.
 
 ## Native private beta

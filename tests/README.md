@@ -1,4 +1,4 @@
-# Crossroads quality assurance
+# Cloverwick quality assurance
 
 Run the isolated regression tests from the repository root:
 

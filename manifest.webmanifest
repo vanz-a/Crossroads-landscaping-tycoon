@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Crossroads Landscaping Tycoon",
-  "short_name": "Crossroads",
+  "name": "Cloverwick Landscaping Tycoon",
+  "short_name": "Cloverwick LT",
   "description": "Build a landscaping company, complete jobs, hire employees and grow your headquarters.",
   "start_url": "./",
   "scope": "./",
@@ -15,25 +15,25 @@
   ],
   "icons": [
     {
-      "src": "assets/crossroads-vanza-180.png",
+      "src": "assets/cloverwick-lt-v1-180.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/crossroads-vanza-192.png",
+      "src": "assets/cloverwick-lt-v1-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/crossroads-vanza-512.png",
+      "src": "assets/cloverwick-lt-v1-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/crossroads-vanza-maskable-512.png",
+      "src": "assets/cloverwick-lt-v1-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

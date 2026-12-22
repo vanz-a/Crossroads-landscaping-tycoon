@@ -48,8 +48,8 @@ const configs=[
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
     const stages=await page.evaluate(()=>window.brandStages);
     assert.deepEqual(stages.map(x=>x.stage),['studio','game','done']);
-    assert(stages[0].visible&&stages[0].fits&&stages[1].visible&&stages[1].fits);assert(stages[2].at-stages[1].at>=1300,'Crossroads title must remain visible for at least 1.3 seconds');
-    console.log('PASS',width+'x'+height,theme,'studio and Crossroads startup sequence');passed++;
+    assert(stages[0].visible&&stages[0].fits&&stages[1].visible&&stages[1].fits);assert(stages[2].at-stages[1].at>=1300,'Cloverwick title must remain visible for at least 1.3 seconds');
+    console.log('PASS',width+'x'+height,theme,'studio and Cloverwick startup sequence');passed++;
 
     await page.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
     await page.waitForFunction(()=>document.querySelector('#renderStatus').textContent.includes('WebGL 3D active'));

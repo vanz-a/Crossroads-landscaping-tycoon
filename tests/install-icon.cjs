@@ -3,26 +3,30 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f));
 const server=require('./server.cjs')();
-const touch='assets/crossroads-vanza-180.png',manifestFile='crossroads-vanza.webmanifest';
+const touch='assets/cloverwick-lt-v1-180.png',manifestFile='cloverwick-lt-v1.webmanifest';
 const manifest=JSON.parse(read(manifestFile));
-assert.deepEqual(manifest,JSON.parse(read('manifest.webmanifest')));
+for (const path of ['manifest.webmanifest','crossroads-vanza.webmanifest']) assert.deepEqual(manifest,JSON.parse(read(path)));
+assert.equal(manifest.name,'Cloverwick Landscaping Tycoon');
+assert.equal(manifest.short_name,'Cloverwick LT');
+assert(read(touch).equals(read('apple-touch-icon.png')));
+assert(read(touch).equals(read('assets/crossroads-vanza-180.png')));
 for(const k of ['id','start_url','scope'])assert.equal(manifest[k],'./');
 assert.equal(manifest.display,'standalone');
 assert(read(touch).equals(read('assets/apple-touch-icon.png')));
 for(const item of manifest.icons){
   const png=read(item.src);
-  assert(item.src.startsWith('assets/crossroads-vanza-'));
+  assert(item.src.startsWith('assets/cloverwick-lt-v1-'));
   assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),item.sizes);
   assert(read('sw.js').toString().includes("'./"+item.src+"'"));
 }
 const getInstallInfo=async p=>p.evaluate(async()=>{
   const icon=document.querySelector('link[rel=apple-touch-icon]'),url=document.querySelector('link[rel=manifest]').href;
   const img=new Image();img.src=icon.href;await img.decode();
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=180;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-  const pixels=ctx.getImageData(0,0,180,180).data;let cyan=0,orange=0;
-  for(let i=0;i<pixels.length;i+=4){const [r,g,b]=pixels.subarray(i,i+3);if(r<120&&g>175&&b>185)cyan++;if(r>205&&g>105&&g<205&&b<100)orange++}
+
+  const label=document.querySelector('meta[name=apple-mobile-web-app-title]').content;
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await (await fetch(icon.href)).arrayBuffer()))).join(',');
   const m=await (await fetch(url)).json();
-  return {href:icon.href,declared:icon.getAttribute('sizes'),size:[img.naturalWidth,img.naturalHeight],cyan,orange,url,m,launch:new URL(m.start_url,url).href};
+  return {href:icon.href,declared:icon.getAttribute('sizes'),size:[img.naturalWidth,img.naturalHeight],label,digest,url,m,launch:new URL(m.start_url,url).href};
 });
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -37,7 +41,8 @@ const getInstallInfo=async p=>p.evaluate(async()=>{
   const verify=async()=>{
     const info=await getInstallInfo(p);
     assert.equal(info.href,url+touch);assert.equal(info.declared,'180x180');assert.deepEqual(info.size,[180,180]);
-    assert(info.cyan>4000&&info.orange>200,'VANZ-A colors missing from the resolved icon');
+    assert.equal(info.label,manifest.short_name);
+    assert.equal(info.digest,[...require('node:crypto').createHash('sha256').update(read(touch)).digest()].join(','),'Resolved icon differs from the shipped Cloverwick icon');
     assert.equal(info.url,url+manifestFile);assert.deepEqual(info.m,manifest);assert.equal(info.launch,url);
   };
   await p.goto(url+'install.html');await verify();
@@ -54,7 +59,7 @@ const getInstallInfo=async p=>p.evaluate(async()=>{
    await cache.put('./',new Response('<title>Old mower</title><link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">',{headers:{'Content-Type':'text/html'}}));
    await cache.put('./assets/apple-touch-icon.png',new Response('old mower'));
    await cache.put('./manifest.webmanifest',new Response('{}'));
-   for(const req of await cache.keys())if(req.url.includes('crossroads-vanza'))await cache.delete(req);
+   for(const req of await cache.keys())if(req.url.includes('cloverwick-lt-v1'))await cache.delete(req);
   });
   await p.goto(url+'?v=new');assert.equal(await p.title(),'Old mower');
   assert.equal(await p.evaluate(async()=>await (await fetch('./assets/apple-touch-icon.png?v=new')).text()),'old mower');

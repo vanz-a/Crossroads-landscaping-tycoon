@@ -1,4 +1,4 @@
-# Crossroads pre-release QA and diagnostic register
+# Cloverwick pre-release QA and diagnostic register
 
 Baseline: V1.9.2, game source commit `633998ba3b0314d4413a5bbd536413741c4ce352` (Dec 10, 2026 assessment). The game source is unchanged by this diagnostic update. Re-run the full regression and the release diagnostic after each candidate build; never infer a physical-device pass from a simulator.
 

@@ -2,7 +2,7 @@
   "name": "crossroads-landscaping-tycoon",
   "version": "1.9.0",
   "private": true,
-  "description": "Crossroads Landscaping Tycoon \u2014 web and native packaging",
+  "description": "Cloverwick Landscaping Tycoon \u2014 web and native packaging",
   "scripts": {
     "test": "node tests/save.cjs && node tests/ads.cjs && node tests/game.cjs && node tests/release-diagnostic.cjs --report-only",
     "test:browser": "node tests/browser.cjs",

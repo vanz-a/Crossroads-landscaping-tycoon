@@ -1,4 +1,4 @@
-# Crossroads web monetization (V1.9.2)
+# Cloverwick web monetization (V1.9.2)
 
 Status: **not monetized**. Default preview build has no external ad requests; the Google H5 rewarded-ad bridge is disabled. Real ads earn no revenue until publisher and site approval, deployment on a suitable commercial host, and activation. GitHub Pages remains development-only.
 

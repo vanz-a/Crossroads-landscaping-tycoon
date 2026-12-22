@@ -358,6 +358,16 @@ test('studio signature plays once during splash, honors saved mute and never pla
  f.polish.musicVol=0;const muted=environment(source,f,false);muted.t.studioAudioGesture();assert(!muted.t.studioSignaturePlayed);assert(el(muted,'studioSoundHint').hidden);
  f.polish.musicVol=35;const after=environment(source,f,false);after.finishBoot();after.t.studioAudioGesture();assert(!after.t.studioSignaturePlayed);
 });
+test('Cloverwick upgrades the old default while preserving other names and balances',()=>{
+ for(const [before,after] of [['Crossroads Landscaping Tycoon','Cloverwick Landscaping Tycoon'],['Crossroads Family Yards','Crossroads Family Yards']]){
+  const f=makeFixture();f.company.personal={name:before,logo:'tree'};
+  const e=environment(source,f,false);assert.equal(e.t.personal.name,after);
+  assert.equal(el(e,'companyNameDisplay').textContent,after);
+  e.t.save();const s=JSON.parse(e.storage.get(primary));
+  assert.equal(s.company.personal.name,after);assert.equal(s.company.personal.logo,'tree');
+  assert.equal(s.company.money,f.company.money);
+ }
+});
 test('studio branding leaves player company and saved settings unchanged',()=>{
  const f=makeFixture();f.company.personal={name:'My Landscaping',logo:'tree'};f.polish={musicVol:0,equipmentVol:30,environmentVol:25,haptics:false};const e=environment(source,f,false);
  assert.equal(e.t.personal.name,'My Landscaping');assert.equal(e.t.personal.logo,'tree');assert.equal(e.t.polish.musicVol,0);e.t.save();const saved=JSON.parse(e.storage.get(primary));assert.equal(saved.company.personal.name,'My Landscaping');assert.equal(saved.polish.musicVol,0);assert(el(e,'developerAbout').textContent.includes('Developed by VANZ-A Game Design'));
