@@ -118,3 +118,21 @@ New focused diagnostics cover quota pressure with a 55,000-visit company, exact 
 ## V1.9.2.6.3 startup precision follow-up
 
 The hosted regression detected a second startup-specific issue: employee initialization at zero elapsed time could cut fresh tiles on the restored lawn. Zero-time worker setup now only creates/assigns the actors; it cannot cut grass or grant rewards. The exact cut mask is checked after fresh initialization. The browser quota fixture holds employees on an unavailable manual assignment to distinguish saved tiles from genuine live gameplay. The service-worker cache and game versions are advanced together. V1.9.2.6.3 supersedes V1.9.2.6.2.
+
+## V1.9.2.6.7 · Restart checks for Cloverwick LT
+
+- The packaging test compares the entire saved QA company before and after a reload at the same time, with animation frames stopped. Separate tests run the game clock for employee mowing and offline pay. Employees and the job timer wait for the playable screen.
+- In Save & Recovery, the manual confirmation describes the last verified write. The On launch entry describes the loaded save before live play. A match applies to that stored copy. It cannot detect play after the last successful write. The problem report includes the result and source, without the customer, cut map or balances.
+- The hide handler still saves the primary and checkpoint synchronously. A second hide event retries a failed primary write. Scheduled backup rotation waits for foreground play. A failed backup keeps its warning until a successful retry. Test the large company on a phone for pauses during backup rotation.
+- If a lawn cannot be reconstructed, auto-saving pauses to preserve the original data. Use the protected export before attempting recovery. Test recovery with a disposable save.
+
+### Phone retest · pending
+
+Use a test company on both iPhone Home Screen and Android. Keep the original installation. Before updating, use **Settings → Save & Recovery → Export current company**. Apply the update in **App & Offline Play** and verify the version, Cloverwick icon and existing progress.
+
+1. Start a solo lawn, cut a recognizable pattern and tap **Save now**. Compare the customer, cut count, job seeds and time with the confirmation.
+2. Immediately force-close and reopen offline. Inspect **On launch** and confirm the same customer, pattern, position and remaining time. The timer runs again once the lawn appears. Repeat with employees.
+3. Complete a job and force-close at the reward offer. Reopen and compare the cash and seeds. Complete the simulated reward once, reopen again and verify it cannot pay a second time. Repeat with a skip.
+4. On a test device, check backup recovery, export and import, low storage and recovery after freeing space. Run a 30-minute session with employees, noting heat, stutter and lost progress. Record device, OS, version and each result. Attach the in-game report for any failure.
+
+Physical checks, signed distribution and live provider approval remain separate release gates. Simulated ads only.

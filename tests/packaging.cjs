@@ -58,11 +58,24 @@ const server=require('./server.cjs')((file,body)=>{
  await c.setOffline(true);await p.reload();await ready();assert.match(await p.locator('.brand p').textContent(),/Test update ready/);pass('Updated game is also playable offline');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);pass('No runtime errors or third-party network requests');
  // Verify a separate QA company survives actual reload after a real gameplay change.
- await c.setOffline(false);const q=await c.newPage();await q.goto(url+'?adTest=1');await q.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
+ await c.setOffline(false);const q=await c.newPage();
+ // Keep both navigations at one instant. Offline pay uses Date.now(), while
+ // employees can cut a seed-bearing tile as soon as gameplay resumes.
+ // Leave splash timers and the regular game running normally.
+ await q.addInitScript(now=>{Date.now=()=>now;window.requestAnimationFrame=()=>1},Date.now());
+ const qaReady=()=>q.waitForFunction(()=>document.querySelector('#loadingScreen').hidden,null,{polling:50});
+ const qaCompany=()=>q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-adtest-snapshot-v1')).company);
+ await q.goto(url+'?adTest=1');await qaReady();
  await q.locator('#tutorialSkip').evaluate(n=>n.click());await q.locator('[data-panel="2"]').evaluate(n=>n.click());await q.locator('#hire').evaluate(n=>n.click());
- const actual=await q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-adtest-snapshot-v1')));assert(actual.company.ads.qa);assert.equal(actual.company.workers,1);
- await q.reload();await q.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
- const reopened=await q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-adtest-snapshot-v1')));assert.equal(reopened.company.workers,1);assert.equal(reopened.company.cosmetics.seeds,actual.company.cosmetics.seeds);assert(reopened.company.ads.qa);
+ const actual=await qaCompany();assert.equal(actual.ads.qa,true);assert.equal(actual.workers,1);
+ assert.equal(actual.crew.length,1);assert.equal(actual.crew[0].job,actual.activeJob.contractId);
+ await q.reload();await qaReady();
+ assert.match(await q.locator('#companyStats').textContent(),/Workers 1\b/);
+ assert.equal(await q.locator('#seedCount').textContent(),String(actual.cosmetics.seeds));
+ // Force a write from the restored in-memory company, then compare every field.
+ await q.locator('#saveNow').evaluate(n=>n.click());
+ assert.equal(await q.locator('#saveWarning').evaluate(n=>n.hidden),true);
+ assert.deepEqual(await qaCompany(),actual,'QA company changed on zero-time reload');
  const prior=await q.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(prior.company.money,save.company.money);await q.close();pass('QA company keeps progress on real reload and regular company stays isolated');
  // Exercise native branch with a simulated bridge (actual OS shares still require device testing).
  const n=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await n.addInitScript(()=>{window.nativeCalls=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async o=>{nativeCalls.push(o);return {uri:'file:///cache/'+o.path}}},Share:{share:async o=>{nativeCalls.push(o);return {activityType:'test'}}}}}});

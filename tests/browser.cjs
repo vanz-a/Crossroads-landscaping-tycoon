@@ -76,15 +76,32 @@ const configs=[
         await p.evaluate(()=>window.__cutForCI());await p.locator('#saveNow').evaluate(n=>n.click());
         const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
         assert.equal(saved.company.personal.name,'Persistence Test Company');assert.equal(saved.company.activeJob.cut.length,20);assert.equal(saved.company.activeJob.player.x,180);
+        const a=saved.company.activeJob,customer=saved.company.portfolio.find(c=>c.id===a.contractId);
+        const detail='#'+a.contractId+' '+customer.surname+' · 20/'+a.tileCount+' tiles · '+a.jobSeeds+' seeds';
+        assert((await p.locator('#manualDetail').textContent()).startsWith(detail));
+        assert.match(await p.locator('#manualTitle').textContent(),/^Saved at /);
         assert.equal(await p.locator('#saveWarning').evaluate(n=>n.hidden),true);
         await p.close();
         const r=await regular.newPage();await r.goto(url);await r.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         const reopened=await r.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));
         assert.equal(reopened.company.personal.name,saved.company.personal.name);assert.equal(reopened.company.money,saved.company.money);assert.equal(reopened.company.cosmetics.seeds,saved.company.cosmetics.seeds);assert.deepEqual(reopened.company.activeJob.cut,saved.company.activeJob.cut);const restoredJob=await r.evaluate(()=>window.__activeJobForCI());assert.deepEqual(restoredJob.cut,saved.company.activeJob.cut);assert.equal(restoredJob.contractId,saved.company.activeJob.contractId);assert.equal(restoredJob.player.x,180);assert(Math.abs(restoredJob.time-saved.company.activeJob.time)<8);
+        await r.locator('#tutorialSkip').evaluate(n=>n.click());
+        await r.locator('[data-panel="4"]').evaluate(n=>n.click());await r.locator('#saveRecovery').evaluate(n=>n.open=true);
+        assert.equal(await r.locator('#launchTitle').textContent(),'On launch · Lawn restored');
+        assert((await r.locator('#launchDetail').textContent()).startsWith(detail));
+        assert.match(await r.locator('#launchOrigin').textContent(),/^Primary save/);
+        assert(await r.locator('#launchReceipt').isVisible());
+        assert(await r.locator('#exportStoredSave').isHidden());assert(await r.locator('#manualReceipt').isHidden());
+        assert(await r.locator('#launchReceipt').evaluate(n=>n.scrollWidth<=n.clientWidth&&n.getBoundingClientRect().right<=innerWidth));
+        await r.locator('#previewReport').evaluate(n=>n.click());const report=await r.locator('#reportPreview').inputValue();
+        assert(report.includes('Launch restore: Lawn restored (Primary)'));assert(!report.includes('Persistence Test Company'));assert(!report.includes(detail));
+        console.log('PASS',theme,'verified manual save and mobile restart details match without adding player data to reports');passed++;
         await r.close();const storagePage=await regular.newPage();await storagePage.route(url+'storage-check',route=>route.fulfill({body:'<html></html>',contentType:'text/html'}));await storagePage.goto(url+'storage-check');
         await storagePage.evaluate(()=>localStorage.removeItem('crossroads-snapshot-v1'));await storagePage.close();
         const recovery=await regular.newPage();await recovery.goto(url);await recovery.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
         assert.equal(await recovery.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')).company.personal.name),'Persistence Test Company');assert.match(await recovery.locator('#saveStatus').textContent(),/checkpoint/);
+        assert.equal(await recovery.locator('#launchTitle').textContent(),'On launch · Lawn restored');
+        assert.match(await recovery.locator('#launchOrigin').textContent(),/^Checkpoint save/);
         console.log('PASS',theme,'regular company and active lawn persist across page reopen and checkpoint recovery');passed++;
       }finally{await regular.close()}
     }
@@ -141,6 +158,9 @@ const configs=[
         assert.deepEqual(reopened.company.activeJob.cut,saved.company.activeJob.cut);assert.deepEqual(reopened.company.activeJob.layout,saved.company.activeJob.layout);assert.equal(await p.locator('#jobName').textContent(),'Maple Residence');
         await p.evaluate(()=>window.__compactFinish());await p.locator('#testAdOverlay').waitFor({state:'visible'});const pending=await p.evaluate(()=>window.__compactState());assert.equal(pending.company.adOffer.name,'Maple Residence');assert.equal(pending.company.portfolio[0].visitLog.length,6001);
         await p.close();p=await compact.newPage();await p.goto(url);await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);await p.locator('#testAdOverlay').waitFor({state:'visible'});const unclaimed=await p.evaluate(()=>window.__compactState());assert.deepEqual(unclaimed.company.adOffer,pending.company.adOffer);assert.equal(unclaimed.company.money,pending.company.money);
+        assert.equal(await p.locator('#launchTitle').textContent(),'On launch · Reward restored');
+        assert.equal(await p.locator('#launchDetail').textContent(),'#1 Maple Residence · $'+pending.company.adOffer.net+' and '+pending.company.adOffer.seeds+' seeds pending');
+        console.log('PASS','compressed pending reward has the same customer and exact amounts on restart');passed++;
         await p.locator('#testAdComplete').click();await p.locator('#testAdComplete').click();await p.locator('#testAdOverlay').waitFor({state:'hidden'});const claimed=await p.evaluate(()=>window.__compactState());assert.equal(claimed.company.money,pending.company.money+pending.company.adOffer.net);assert.equal(claimed.company.cosmetics.seeds,pending.company.cosmetics.seeds+pending.company.adOffer.seeds);assert.equal(claimed.company.adOffer,undefined);assert.equal(claimed.company.jobs,pending.company.jobs);assert(await p.locator('#saveWarning').evaluate(n=>n.hidden));
         await p.reload();await p.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);assert(await p.locator('#testAdOverlay').evaluate(n=>n.hidden));assert.equal((await p.evaluate(()=>window.__compactState())).company.money,claimed.company.money);assert.equal((await p.evaluate(()=>window.__compactState())).company.portfolio[0].visitLog.length,6001);
         console.log('PASS','mobile full primary quota, compact manual save, expanded lawn/offer recovery and one-time claim');passed++;

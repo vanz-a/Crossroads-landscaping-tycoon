@@ -72,5 +72,70 @@ async function test(name,fn){try{await fn();passed++;console.log('PASS',name)}ca
  await test('28. validation failure has actionable error and protected export',()=>{const e=fresh();e.startup();const old=e.storage.get(primary);e.run('state.money=-1;persist()');assert.equal(e.run('saveFailureCode'),'INVALID_DATA');assert.match(e.el('saveWarning').textContent,/did not pass validation/);assert.equal(e.el('exportStoredSave').hidden,false);assert.equal(e.storage.get(primary),old);e.run('state.money=777;persist()');assert.equal(e.run('saveFailureCode'),'');assert.equal(e.el('saveWarning').hidden,true);assert.equal(JSON.parse(e.storage.get(primary)).company.money,777)});
  await test('29. import rejects out-of-range and fractional equipment without replacing saves',async()=>{const e=fresh(),old=e.storage.get(primary);e.answer=true;for(const k of ['speed','width','efficiency','durability'])for(const level of [.5,10.1,11,1000]){const v=fixture(999);v.equipment.owned.push[k]=level;await e.import(v);assert.match(e.el('saveStatus').textContent,/1 to 10/);assert.equal(e.storage.get(primary),old);assert.equal(e.confirms.length,0);assert.equal(e.reloads,0)}const v=fixture(999);v.equipment.owned.push.speed=10;await e.import(v);assert.equal(e.reloads,1);assert.equal(JSON.parse(e.storage.get(primary)).equipment.owned.push.speed,10)});
  await test('30. existing out-of-range equipment is normalized without losing company history',()=>{const v=fixture(999);v.equipment.owned.push.speed=1000;v.equipment.owned.push.width=3.7;const e=env({[primary]:encode(v)});assert.equal(e.run('eq.owned.push.speed'),10);assert.equal(e.run('eq.owned.push.width'),3);e.startup();const s=JSON.parse(e.storage.get(primary));assert.equal(s.company.money,999);assert.deepEqual(s.company.portfolio,v.company.portfolio);assert.equal(s.equipment.owned.push.speed,10)});
+ await test('31. pagehide retries a failed save, defers backup rotation and credits hidden time once',()=>{
+  const e=fresh();e.startup();
+  const originalBackup=e.storage.get(backup),hiddenAt=start+300000;
+  e.now=hiddenAt; // The next scheduled backup is due as the app leaves the foreground.
+  // Exercise the production event listeners in their normal iPhone order.
+  e.run(`
+   const listeners={},window={addEventListener:(name,fn)=>listeners[name]=fn},audio=null;
+   document.addEventListener=window.addEventListener;
+   function setInterval(){} function hideRain(){} function resetFrameClock(){}
+   function crewStatus(){} function updateHUD(){} function requestAnimationFrame(){return 1}
+   function cancelAnimationFrame(){}
+   ${extract('let hudTime=',"document.getElementById('hire').onclick")}
+   ${extract('setInterval(()=>{if(hiddenSince','  const historyOverlay=')}
+   const write=localStorage.setItem;
+   localStorage.setItem=()=>{throw Error('storage denied')};
+   state.money=1234;
+   const property=contracts[0];jobLayoutVisit=2;
+   Object.assign(state,{active:true,time:53,grass:[{index:0,cut:true},{index:1,cut:false}],player:{x:142,y:175,dir:1}});
+   document.hidden=true;listeners.visibilitychange();
+  `);
+  assert.equal(e.run('saveFailureCode'),'STORAGE_BLOCKED');
+  assert.equal(JSON.parse(e.storage.get(primary)).company.money,500);
+  e.now=hiddenAt+1000;e.run('localStorage.setItem=write;listeners.pagehide()');
+  const retry=JSON.parse(e.storage.get(primary)).company;
+  assert.equal(retry.money,1234);assert.equal(retry.activeJob.contractId,1);
+  assert.deepEqual(retry.activeJob.cut,[0]);assert.equal(e.run('saveFailureCode'),'');
+  assert.equal(e.storage.get(primary+'-checkpoint'),e.storage.get(primary));
+  assert.equal(e.storage.get(backup),originalBackup);
+  assert.equal(e.run('hiddenSince'),hiddenAt);
+  e.now=hiddenAt+15000;e.run('document.hidden=false;listeners.pageshow();listeners.visibilitychange()');
+  assert.equal(e.ticks,1);assert.equal(JSON.parse(e.storage.get(primary)).company.money,1235);
+  assert.equal(JSON.parse(e.storage.get(backup))[0].company.money,1235);
+  // A normal first-attempt save also defers rotation, even without a pagehide.
+  const resumedBackup=e.storage.get(backup);
+  e.now=hiddenAt+315000;e.run('state.money=1456;document.hidden=true;listeners.visibilitychange()');
+  assert.equal(JSON.parse(e.storage.get(primary)).company.money,1456);
+  assert.equal(e.storage.get(primary+'-checkpoint'),e.storage.get(primary));
+  assert.equal(e.storage.get(backup),resumedBackup);
+ });
+ await test('32. failed backup warning survives autosaves until a timed or manual retry succeeds',()=>{
+  for(const manual of [false,true]){
+   const e=env({[primary]:encode(fixture())});
+   e.run(`let attempts=0;const write=localStorage.setItem;
+    localStorage.setItem=(key,value)=>{
+     if(key===backupKey){attempts++;throw Error('quota exceeded')}
+     write(key,value)
+    }`);
+   e.startup();
+   const initialAttempts=e.run('attempts');assert(initialAttempts>0);
+   assert.equal(e.run('saveFailureCode'),'BACKUP_UNAVAILABLE');
+   e.now=start+5000;e.run('state.money=876;persist(false,true)');
+   assert.equal(JSON.parse(e.storage.get(primary)).company.money,876);
+   assert.equal(e.run('attempts'),initialAttempts);
+   assert.equal(e.run('saveFailureCode'),'BACKUP_UNAVAILABLE');
+   assert.equal(e.el('saveWarning').hidden,false);assert.equal(e.storage.has(backup),false);
+   e.run('localStorage.setItem=write');
+   if(manual)e.el('saveNow').onclick();
+   else{
+    e.now=start+59000;e.run('persist(false,true)');assert.equal(e.storage.has(backup),false);
+    e.now=start+60000;e.run('persist(false,true)');
+   }
+   assert.equal(JSON.parse(e.storage.get(backup))[0].company.money,876);
+   assert.equal(e.run('saveFailureCode'),'');assert.equal(e.el('saveWarning').hidden,true);
+  }
+ });
  console.log('TOTAL:',passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
 })()
