@@ -2,7 +2,7 @@
 // Install is atomic; an update waits without changing the active game's assets.
 const CACHE_PREFIX = 'crossroads-shell-';
 const CACHE_VERSION = '2.0.0 RC1';
-const CACHE = CACHE_PREFIX + CACHE_VERSION;
+const CACHE = CACHE_PREFIX + CACHE_VERSION + '-streets';
 const FILES = ['./','./index.html','./manifest.webmanifest','./cloverwick-lt-v1.webmanifest','./apple-touch-icon.png','./assets/cloverwick-lt-v1-180.png','./assets/cloverwick-lt-v1-192.png','./assets/cloverwick-lt-v1-512.png','./assets/cloverwick-lt-v1-maskable-512.png','./crossroads-vanza.webmanifest','./assets/crossroads-vanza-180.png','./assets/crossroads-vanza-192.png','./assets/crossroads-vanza-512.png','./assets/crossroads-vanza-maskable-512.png','./privacy.html','./iphone-test.html','./install.html','./assets/cloverwick-portrait.webp','./assets/cloverwick-park.webp','./assets/cloverwick-tools.webp','./assets/cloverwick-rc1.css','./assets/vanz-a-logo.webp','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png','./assets/apple-touch-icon.png','./assets/three-0.160.1.min.js','./assets/THREE-LICENSE.txt'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))));
