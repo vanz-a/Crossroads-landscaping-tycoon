@@ -13,9 +13,9 @@ pass('iPhone, Android and App Store icon assets have the expected dimensions');
 assert.equal(config.appName,'Cloverwick LT');assert.match(read('ios/App/App/Info.plist'),/<key>CFBundleDisplayName<\/key>\s*<string>Cloverwick LT<\/string>/);
 assert.match(read('android/app/src/main/res/values/strings.xml'),/name="app_name">Cloverwick LT</);
 assert.equal(config.webDir,'www');assert(!config.server.url);assert.equal(config.appId,'com.vanza.crossroadslandscaping');pass('Native config uses local bundle and stable app ID');
-assert.match(read('android/app/build.gradle'),/versionName "1.9.0"/);assert.match(read('ios/App/App.xcodeproj/project.pbxproj'),/MARKETING_VERSION = 1.9.0;/);assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'),/C617.1/);pass('Native versions and privacy configuration');
+assert.match(read('android/app/build.gradle'),/versionName "2.0.0-rc.1"/);assert.match(read('ios/App/App.xcodeproj/project.pbxproj'),/MARKETING_VERSION = 2.0.0;/);assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'),/C617.1/);pass('Native versions and privacy configuration');
 const source=read('index.html');assert.equal(read('ad-test.html'),source);pass('Direct online QA entry matches current game source');assert(!source.includes('cdn.jsdelivr.net'));assert(fs.readFileSync('assets/three-0.160.1.min.js').equals(fs.readFileSync(require.resolve('three').replace('three.cjs','three.min.js'))));pass('Pinned local rendering library byte-identical');
-const gameVersion=source.match(/const GAME_VERSION='([^']+)'/)[1],cacheVersion=read('sw.js').match(/const CACHE_VERSION = '([^']+)'/)[1];assert.equal(cacheVersion,gameVersion,'Service-worker cache must match game version');const brandLabel='V'+gameVersion+' · Contract Reward Ads';assert(source.includes(brandLabel));
+const gameVersion=source.match(/const GAME_VERSION='([^']+)'/)[1],cacheVersion=read('sw.js').match(/const CACHE_VERSION = '([^']+)'/)[1];assert.equal(cacheVersion,gameVersion,'Service-worker cache must match game version');const brandLabel='V'+gameVersion+' · VANZ-A';assert(source.includes(brandLabel));
 let revision=1;
 const server=require('./server.cjs')((file,body)=>{
  if(revision===2&&file==='sw.js')return Buffer.from(body.toString().replace("CACHE_VERSION = '"+cacheVersion+"'","CACHE_VERSION = '"+cacheVersion+"-test-update'"));
@@ -43,6 +43,17 @@ const server=require('./server.cjs')((file,body)=>{
  await c.setOffline(true);await p.reload({waitUntil:'domcontentloaded'});await p.locator('#studioSplash img').evaluate(n=>n.decode());assert(await p.locator('#studioSplash img').evaluate(n=>n.naturalWidth===900));await ready();pass('Approved developer brand artwork loads fully offline');
  const offlineIcon=await p.evaluate(async()=>{const img=new Image();img.src=document.querySelector('link[rel=apple-touch-icon]').href;await img.decode();const m=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();return [img.naturalWidth,m.icons[0].src]});assert.deepEqual(offlineIcon,[180,'assets/cloverwick-lt-v1-180.png']);pass('New iPhone artwork and manifest resolve while offline');
  let offlineSave=await p.evaluate(()=>JSON.parse(localStorage.getItem('crossroads-snapshot-v1')));assert.equal(offlineSave.company.money,save.company.money);pass('Offline reload retains progress and WebGL');
+ const visuals=await p.evaluate(async()=>{
+   const srcs=['cloverwick-tools.webp','cloverwick-park.webp','cloverwick-portrait.webp'];
+   const icons=await Promise.all(srcs.map(async name=>{const i=new Image();i.src='./assets/'+name;await i.decode();return i.naturalWidth>0}));
+   const get=id=>document.getElementById(id);
+   const sheet=getComputedStyle(document.querySelector('.nav-icon')).backgroundImage;
+   const checklist=await fetch('./iphone-test.html');
+   return [icons.every(Boolean),sheet.includes('cloverwick-tools.webp'),get('hudPercent').textContent===get('percent').textContent,
+     get('hudTimer').textContent===get('timer').textContent,get('hudPay').textContent===get('payout').textContent,
+     get('bannerAd').hidden,checklist.ok && (await checklist.text()).includes('iPhone playtest')];
+ });
+ assert(visuals.every(Boolean),JSON.stringify(visuals));pass('RC1 offline title art, menu icons, live job details and playtest checklist');
  await p.locator('[data-panel="4"]').evaluate(n=>n.click());await p.locator('#saveRecovery').evaluate(n=>n.open=true);
  let download=p.waitForEvent('download');await p.locator('#exportSave').evaluate(n=>n.click());let d=await download;assert(d.suggestedFilename().endsWith('.json'));assert.equal(JSON.parse(fs.readFileSync(await d.path(),'utf8')).company.money,save.company.money);pass('Real offline save export');
  await c.setOffline(false);revision=2;

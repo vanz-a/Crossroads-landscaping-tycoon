@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#234b35",
-  "theme_color": "#234b35",
+  "background_color": "#102940",
+  "theme_color": "#102940",
   "categories": [
     "games",
     "simulation"

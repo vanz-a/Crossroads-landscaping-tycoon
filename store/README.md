@@ -1,5 +1,5 @@
 # Cloverwick Landscaping Tycoon — store listing drafts
-**Version:** 1.9.0 (build 15; game patch 1.9.2.6.6). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Cloverwick LT.
+**Version:** 2.0.0 RC1 (build 16). **Bundle/application ID:** `com.vanza.crossroadslandscaping` (provisional until registered). **Home-screen name:** Cloverwick LT.
 
 ## Draft listing
 - Developer: VANZ-A Game Design (display name subject to store account registration).
@@ -10,7 +10,7 @@
 - Category: Games / Simulation
 - Description: Start with a small lawn-mowing job and grow your own landscaping company. Complete mowing, leaf removal, snow removal, seed planting and irrigation contracts. Purchase equipment and upgrades, manage and train a crew, and expand your headquarters from a home garage to a corporate operation. Customize your player and company, unlock rewards, and enjoy relaxed gameplay with changing weather and day/night cycles. Play offline, choose graphics settings for your device, and export or import your local progress.
 - Keywords (draft): landscaping, mowing, lawn, tycoon, simulation, business, garden, idle, management
-- Monetization: no ads, in-app purchases, tracking or accounts in this version.
+- Monetization: optional rewards are simulated. No live ad provider, in-app purchases, tracking or accounts in this build.
 - Privacy policy: https://vanz-a.github.io/Crossroads-landscaping-tycoon/privacy.html
 - Support: https://github.com/vanz-a/Crossroads-landscaping-tycoon (Settings → Report a problem also supports optional sharing).
 - Ratings, age range, content declarations, platform privacy questionnaires and store review are pending developer review; no rating is claimed.

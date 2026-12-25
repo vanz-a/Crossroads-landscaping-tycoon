@@ -1,0 +1,257 @@
+/* Cloverwick LT • RC1 shell. Retain the original geometry for input and safe areas. */
+html[data-theme]{
+ --surface-bg:#e0efed;--surface-panel:#f6fcfb;--surface-field:#fff;
+ --surface-ink:#112e40;--surface-muted:#405e6a;--surface-line:#b4d1d1;--surface-accent:#126642;
+ --ui-text:var(--surface-ink);--ui-muted:var(--surface-muted);--ui-field:var(--surface-field);
+ --ui-line:var(--surface-line);--ui-selected:#ddf8cf;--ui-focus:#267b53;--ui-button:#e6f4ef;
+ --ui-disabled:#e3ebeb;--ui-disabled-text:#556876;
+ --navy:#0a2134;--deep:#061726;--ice:#c6dce7;--lime:#c3fb62;--gold:#ffda6a;
+ --sheen:linear-gradient(180deg,#e3ff8d,#aff34f 49%,#94dc3b 51%,#8ad733);
+ --tray:linear-gradient(158deg,#234861,#152f46 53%,#122b41);
+ --rim:#3d6379;--accent-plate:#225965;
+ --stage:linear-gradient(150deg,#20405a,#08192b 45%,#0b263c);
+ --cos-panel:var(--surface-panel)!important;--cos-bg:var(--surface-bg)!important;
+ --ink:var(--surface-ink);--line:var(--surface-line);--muted:var(--surface-muted);
+}
+@media(prefers-color-scheme:dark){
+ html[data-theme]{--surface-bg:#0a1b29;--surface-panel:#10283a;--surface-field:#18384b;
+ --surface-ink:#f4fcff;--surface-muted:#b5ced8;--surface-line:#34576b;--surface-accent:#c4f783;
+ --ui-button:#204359;--ui-focus:#adf36e;--ui-selected:#234d49;--ui-disabled:#182d3c;--ui-disabled-text:#a1b6bf;
+ --stage:linear-gradient(145deg,#142c41,#061421 55%,#0a1e2e)}
+}
+html[data-theme]:not([data-theme="garden"]){
+ --tray:linear-gradient(160deg,color-mix(in srgb,var(--cos-accent) 72%,#486580),color-mix(in srgb,var(--cos-accent) 45%,#061525));
+ --stage:linear-gradient(155deg,color-mix(in srgb,var(--cos-accent) 50%,#10283b),#061525 85%);
+ --ui-selected:color-mix(in srgb,var(--cos-accent) 20%,var(--surface-field));
+ --rim:color-mix(in srgb,var(--cos-accent) 65%,#b6d6e2)
+}
+body,button,select,input,textarea{font-family:ui-rounded,"SF Pro Rounded","Avenir Next",system-ui,-apple-system,sans-serif}
+button,input,summary,select{-webkit-tap-highlight-color:transparent}
+html[data-theme] :is(body,main.wrap){background:var(--stage)!important}
+html[data-theme] main.wrap{gap:6px;padding:max(6px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(7px,env(safe-area-inset-left))}
+html[data-theme] main .layout{gap:6px}
+html[data-theme] main header.top{
+ flex:none;min-height:48px;max-height:unset;padding:0 1px;gap:6px;
+ border:0!important;box-shadow:none;border-radius:0;background:transparent!important;color:white!important
+}
+.top .brand{display:flex;min-width:0;align-items:center;gap:8px}
+.top #companyLogo{width:39px;height:39px;flex:0 0 39px;border-radius:11px;background:#15384b;box-shadow:inset 0 0 0 1px #ffffff52,0 3px 6px #0004}
+.top #companyLogo[data-emblem=leaf]{background:#031628 url(./cloverwick-lt-v1-180.png) center/cover;font-size:0}
+html[data-theme] #companyNameDisplay,html[data-theme] #companyNameDisplay.studio-default{
+ font-size:clamp(12px,3vw,17px);color:#fbffff!important;font-weight:900;letter-spacing:-.022em;
+ margin:0;max-width:none;line-height:1.08;text-shadow:0 2px 1px #02121c}
+html[data-theme] #companyNameDisplay.studio-default{white-space:normal;text-wrap:balance}
+html[data-theme] #cloverwick .top .brand p{display:block;color:#afcddc!important;font-size:9px;font-weight:750;letter-spacing:.055em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+html[data-theme] header.top #fullToggle{order:4;padding:0;width:37px;height:38px;min-height:0;border-radius:12px!important;border:1px solid var(--rim)!important;font-weight:800;font-size:20px;background:var(--tray)!important;color:#e6f6fc!important;box-shadow:inset 0 1px #ffffff26,0 2px #031221!important}
+html[data-theme] #cloverwick .top :is(.money,.seed-wallet){display:flex;align-items:center;gap:4px;padding:0 8px 0 5px;height:31px;line-height:1;box-shadow:inset 0 2px 3px #0006,0 1px #ffffff22;color:var(--gold);font-size:clamp(12px,3.5vw,16px);font-weight:850;background:#061827!important;border:1px solid #4b6373!important;border-radius:11px;font-variant-numeric:tabular-nums}
+html[data-theme] #cloverwick .top .seed-wallet{color:var(--lime)!important}
+.cashGlyph{display:grid;place-items:center;width:18px;height:18px;background:linear-gradient(#ffe665 36%,#ffb024 65%);border:1.6px solid #ffdd6d;box-shadow:0 1px #b46b0e,inset 0 0 0 1px #d38e0b;color:#8e4e00;font-size:12px;border-radius:50%;font-style:normal;font-weight:950}
+html[data-theme] #bannerAd[hidden]{display:none!important}
+html[data-theme] #bannerAd:not([hidden]){height:21px!important;flex:0 0 21px!important;background:#32270b!important;color:#ffdc69!important;font-weight:800;font-size:11px;border:0!important;letter-spacing:.08em}
+html[data-theme] .wrap .layout section.game{padding:0;background:var(--navy)!important;box-shadow:0 3px 9px #0004;border:1px solid var(--rim)!important;border-radius:18px;overflow:hidden}
+.game .canvasbox{border:0;border-radius:0;isolation:isolate}
+.game .canvasbox:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;box-shadow:inset 0 3px 12px #0d282237;background:linear-gradient(transparent 73%,#03222120)}
+#jobHud{flex:none;display:flex;align-items:center;gap:10px;height:43px;padding:3px 12px 5px;background:var(--tray);color:white;box-shadow:inset 0 1px #ffffff26;border-bottom:1px solid #081825;line-height:1.1;font-size:13px;font-variant-numeric:tabular-nums}
+#jobHud[hidden],.expanded #jobHud{display:none}
+.taskSummary{flex:1;min-width:0;display:grid;gap:4px}
+#hudProperty{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-weight:800;font-size:13px}
+.taskRail{border-radius:7px;background:#041522;box-shadow:0 1px #ffffff30;overflow:hidden;height:7px;padding:1px}
+#hudFill{display:block;height:100%;background:var(--sheen);border-radius:6px;transition:width .14s linear}
+#hudPercent{color:#c7ff75}#hudPay{padding-left:11px;border-left:1px solid #90c4e04d;color:var(--gold);font-size:15px}
+#jobHud .clock{display:flex;align-items:center;gap:4px;font-weight:750;white-space:nowrap}#jobHud svg{color:#93dafd}
+#equippedBadge,#surfaceLegend{border-radius:9px;padding:6px 9px;font-size:11px;font-weight:750;background:#061c2bd9;border:1px solid #d4f7ff73;color:#fff;box-shadow:0 2px 4px #07241830}
+#equippedBadge{max-width:49%}
+#equippedBadge:before{content:'';display:inline-block;width:7px;height:7px;background:#b8fe56;margin-right:6px;border-radius:50%;box-shadow:0 0 5px #b7ff4a72}
+.game #joystick{background:radial-gradient(#0b2330aa 0 45%,#153447ae 46% 59%,#081e2dbd 60%);border:2px solid #ecffffb8;box-shadow:0 4px 9px #0016224d,inset 0 2px 6px #06162890}
+.game #joystick:before{inset:10%;border:1px solid #e7f9ff54}
+html[data-theme] main #joystick #stick{width:51%;height:51%;background:radial-gradient(circle at 38% 22%,#fff 0,#d9ecf1 36%,#93bbcd 69%,#6e97ad 71%,#c1dcec)!important;border:2px solid white;box-shadow:0 4px 1px #426375,0 7px 10px #0006}
+html[data-theme] main .game #touchMow:not(.auto-mow):not(.booth-ready){background:var(--sheen)!important;color:#173a17!important;box-shadow:inset 0 2px 0 #ffffffbf,0 4px #407720,0 6px 0 2px #092724,0 9px 11px #07231466!important;border:2px solid #e8ffd2!important}
+html[data-theme] main #touchMow{border-radius:50%;width:clamp(75px,21vw,94px);height:clamp(75px,21vw,94px);font-size:14px;font-weight:950;letter-spacing:.02em;line-height:1;padding:0}
+html[data-theme] main #touchMow[aria-label^="Interact"]{font-size:11px}
+html[data-theme] main #touchMow.active:not(.auto-mow):not(.booth-ready){filter:brightness(1.14);box-shadow:inset 0 3px 8px #19430084,0 0 0 5px #a6ff6261!important}
+html[data-theme] main #touchMow.auto-mow[aria-pressed=true]{background:linear-gradient(#3f9861,#0b6042)!important;box-shadow:0 3px 0 2px #08291e!important}
+/* Six game-specific spot illustrations share a single compressed atlas. */
+[data-panel="0"],.side>.card:nth-child(1){--artX:0%;--artY:0%}
+[data-panel="1"],.side>.card:nth-child(2){--artX:50%;--artY:0%}
+[data-panel="2"],.side>.card:nth-child(3){--artX:100%;--artY:0%}
+[data-panel="3"],.side>.card:nth-child(4){--artX:0%;--artY:100%}
+[data-panel="4"],.side>.card:nth-child(5){--artX:50%;--artY:100%}
+[data-panel="5"],.side>.card:nth-child(6){--artX:100%;--artY:100%}
+html[data-theme] #cloverwick main nav.panelnav{background:transparent!important;border:0!important;box-shadow:none;padding:0;gap:4px;overflow:visible}
+html[data-theme] #cloverwick main nav.panelnav button[data-panel]{
+ background:var(--tray)!important;border:1px solid var(--rim)!important;border-radius:13px!important;box-shadow:inset 0 1px #ffffff26,inset 0 -2px #0418298c,0 2px 3px #0003!important;
+ padding:3px 0 6px;display:flex;gap:2px;align-items:center;justify-content:center;
+ color:#f1f9ff!important;font-weight:780;font-size:clamp(9px,2.58vw,13px);letter-spacing:-.025em;line-height:1.15;
+}
+.panelnav .nav-icon,.card .panel-title:before{display:block;content:'';flex:none;width:35px;height:35px;background:url(./cloverwick-tools.webp) var(--artX) var(--artY) / 300% 200% no-repeat;filter:drop-shadow(0 2px 1px #001c2d54)}
+html[data-theme] #cloverwick main nav.panelnav button[data-panel][aria-pressed=true]{background:var(--sheen)!important;color:#143412!important;border-color:#dbff9c!important;box-shadow:inset 0 1px #fff9,inset 0 -3px #629b25,0 2px 4px #0005!important}
+html[data-theme] main .panelnav button:active{transform:translateY(1px);filter:brightness(1.12)}
+html[data-theme] main .panelnav button.tutorial-highlight{outline:2px solid var(--gold);outline-offset:0}
+html[data-theme] main .side{border-radius:16px;scrollbar-color:#67889c var(--surface-panel);background:var(--surface-panel);overscroll-behavior:contain;scroll-padding-block:8px;box-shadow:0 4px 10px #00172c52}
+html[data-theme] main .side .card{background:var(--surface-panel)!important;font-size:14px;line-height:1.38;border:0!important;box-shadow:none;border-radius:0;padding:12px;min-width:0;overflow-wrap:anywhere}
+html[data-theme] #cloverwick main .card .panel-title{margin:-12px -12px 12px;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:860;letter-spacing:-.035em;color:white!important;background:var(--tray)!important;box-shadow:inset 0 1px #8caabb44;min-height:52px;padding:7px 14px;border-bottom:2px solid #a2dc59}
+.card .panel-title:before{width:36px;height:36px}
+.side .small,.side .statrow{font-size:12px;line-height:1.45}
+.side .statrow{border-color:var(--surface-line);padding:6px 0}
+html[data-theme] .side h3,html[data-theme] .side h4{font-size:15px;font-weight:800;letter-spacing:-.01em;margin:12px 0 6px}
+.side h2:not(.panel-title){margin:15px 0 8px}
+.side .btn,.side summary,.side select,.side input:not([type=checkbox],[type=range]),.side .history-launch{min-height:40px;cursor:pointer;white-space:normal}
+.side button,.side label,.side .btn,.side select,.side summary{font-size:13px;line-height:1.32}
+html[data-theme] main .side .btn:not(:disabled){border-radius:10px;box-shadow:inset 0 1px #ffffff26,0 2px var(--surface-line)!important}
+html[data-theme] main .side button:disabled{cursor:default}
+html[data-theme] main :is(#tutorialNext,#visitHQ,#visitHQCompany,#hire,#quickBuyContract,#buyContract,#saveNow,#applyAppUpdate,#doubleJobAd,#startBtn,#hqReturn,#rewardPanel button.btn):not(:disabled){
+ background:var(--sheen)!important;color:#153710!important;box-shadow:inset 0 1px 0 #faffc8,0 2px #559031!important;border:1px solid #82b347!important;border-radius:11px;font-weight:850}
+.side :is(#visitHQ,#visitHQCompany,#quickBuyContract,#hire,#expand,#saveNow,#exportSave,#restoreSave,#resetCompany,#checkAppUpdate,#applyAppUpdate,#doubleJobAd){width:100%;min-height:44px;margin:6px 0}
+html[data-theme] main .side #resetCompany{color:#a02b23!important;background:#fff1ee!important;border:1px solid #eaafa7!important}
+html[data-theme] .side details:not(.history-entry){margin:8px 0;min-width:0}
+html[data-theme] .side summary{cursor:pointer;border-radius:11px;padding:10px;font-weight:750}
+.side details[open]>summary{margin-bottom:9px}
+.side details>summary::marker{color:var(--surface-accent)}
+html[data-theme] #saveRecovery{border:0;margin-top:0;padding:0}
+#appDistribution,#reportProblem,#saveRecovery,.side fieldset,.side label{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#appDistribution p,.side #saveStatus,.side .save-receipt{font-size:13px;line-height:1.44}
+.side label{display:block;margin:8px 0}
+.side fieldset{border-radius:12px;border-width:1px;margin:12px 0;padding:10px}
+.side legend{font-size:14px;font-weight:800}
+html[data-theme] .side input[type=range]{width:100%;display:block;min-height:30px;margin:0}
+.side input[type=checkbox]{width:19px;height:19px;vertical-align:middle}
+html[data-theme] main .side :is(#personalName,#reportNotes){font-size:16px}
+.side #jobName{font-size:20px;font-weight:850;line-height:1.2;margin:6px 0 3px;letter-spacing:-.025em}
+.side .progress,.side .condition-track{border-radius:8px;background:var(--surface-line);height:9px;margin:8px 0 4px;overflow:hidden}
+html[data-theme] main .side :is(.bar,.condition-track:not(.wear) i){background:linear-gradient(90deg,#10a06c,#8ad632)!important}
+html[data-theme] main #jobNotice:not(:empty){border-radius:12px;padding:10px 12px;border:1px solid var(--ui-focus);color:var(--surface-ink)!important;background:var(--ui-selected);font-size:13px;font-weight:700}
+html[data-theme] main .side .offer{padding:10px;font-size:13px;min-height:44px;line-height:1.4}
+html[data-theme] #companyStats{color:var(--surface-ink);font-size:13px;font-weight:750;margin:3px 0 10px}
+#companySummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:12px}
+#companySummary>div{padding:7px 2px;border-radius:10px;background:var(--surface-field);border:1px solid var(--surface-line);font-size:11px;text-align:center;color:var(--surface-muted);font-weight:650}
+#companySummary b{display:block;line-height:1.2;font-size:16px;letter-spacing:-.025em;color:var(--surface-ink);font-variant-numeric:tabular-nums}
+#hqPreview{border-radius:14px;overflow:hidden;background:var(--surface-field);border:1px solid var(--surface-line);padding:6px}
+#hqPreview svg{display:block}#hqPreview strong,#hqPreview small{display:block;padding:3px 5px}
+html[data-theme] main .side .catalog-item{min-height:68px;border-radius:13px;margin-bottom:7px}
+html[data-theme] main .side .catalog-item[data-equipped=true]{border-color:var(--ui-focus)!important;background:var(--ui-selected)!important;box-shadow:none}
+html[data-theme] main .side .catalog-item .btn[aria-pressed=true]{background:#1a6745!important;color:white!important;border-color:#319567!important}
+html[data-theme] main .side :is(.gear-art,.transport-thumb){border-radius:9px;background:linear-gradient(155deg,#effddd,#bfdae0)!important}
+.gear-vitals,.gear-levels{gap:6px!important}.gear-vitals>div,.gear-levels>div{border:1px solid var(--surface-line);padding:8px!important}
+.side #rewardPanel article,.booth-dialog article,.history-entry{padding:11px;border-radius:12px;border:1px solid var(--surface-line);margin-bottom:6px}
+html[data-theme] #testAdOverlay{background:rgba(2,17,30,.75)}
+html[data-theme] #testAdOverlay .test-ad-dialog,html[data-theme] :is(.booth-dialog,.history-dialog,.modal){box-shadow:0 22px 70px #0006,inset 0 1px #ffffff3d;border-radius:21px;border:1px solid var(--surface-line);background:var(--surface-panel)!important;color:var(--surface-ink)!important}
+html[data-theme] #testAdOverlay #testAdComplete{background:var(--sheen) #aff34f!important;border:1px solid #78bc38!important;color:#153710!important;box-shadow:0 3px #47792a!important}
+#testAdOfferDetails{border-radius:13px}.test-ad-reward-amounts .doubled{color:var(--surface-accent)}
+#testAdCompleteBadge{background:#144636;color:#ccff93;border-color:#459358;letter-spacing:.045em;text-transform:uppercase}
+/* Title and new-player coaching. The studio mark stays unaltered. */
+html #loadingScreen[data-stage=studio]:not([hidden]){background:radial-gradient(ellipse at center,#2e0a12,#05070c 67%)!important}
+#studioSplash img{box-shadow:0 16px 50px #0007}
+#studioSplash .studio-caption{color:#f6e1e5}#studioSoundHint{color:#dfc2c6}
+html #loadingScreen[data-stage=game]:not([hidden]){
+ background:linear-gradient(180deg,#031427da,#06182740 27%,transparent 47%,#0a18214d 65%,#061622eb 86%,#061522),url(./cloverwick-park.webp) 80% 50% / cover no-repeat #11282d!important;
+ color:white!important}
+#loadingScreen[data-stage=game]:before,#loadingLogo{display:none}
+#loadingScreen #crossroadsLoading:not([hidden]){display:flex;justify-content:flex-start;flex-direction:column;align-items:center;gap:9px;width:100%;height:100%;padding:4vh 0 1vh}
+#crossroadsLoading .loading-kicker{color:#ffdf79;font-size:11px;font-weight:850;letter-spacing:.26em;text-shadow:0 2px 5px #000}
+#loadingScreen #loadingName{font-size:clamp(18px,6.2vw,34px);color:#fff;line-height:1.04;text-align:center;letter-spacing:-.04em;font-weight:950;font-style:italic;text-shadow:0 3px #133233,0 5px 10px #041925}
+#loadingName span{display:inline-block;font-size:clamp(38px,15.2vw,87px);letter-spacing:-.068em;color:#d2ff68;-webkit-text-stroke:1px #f0ffac;text-shadow:0 3px #5d9225,0 6px #224d19,0 10px 10px #082620;margin-bottom:9px;transform:skew(-4deg)}
+#crossroadsLoading .loading-tagline{display:none}
+#crossroadsLoading .loading-progress{margin-top:auto;width:min(95%,360px);background:#041623d9;border-color:#628294;color:white;box-shadow:0 7px 18px #010c1960;border-radius:16px}
+#loadingPhase{color:white}#loadingPercent{color:#cff67b}
+html[data-theme] #crossroadsLoading #loadingTip,#crossroadsLoading .loading-version{color:#e8f8fe!important;text-align:center}
+#loadingMeter{-webkit-appearance:none;appearance:none;background:#273f51;border:0;border-radius:10px;overflow:hidden}
+#loadingMeter::-webkit-progress-bar{background:#273f51}
+#loadingMeter::-webkit-progress-value{background:var(--sheen);border-radius:10px}
+#loadingMeter::-moz-progress-bar{background:#adf456;border-radius:10px}
+html[data-theme] main .game #tutorialBox:not([hidden]){
+ position:relative;padding:12px;line-height:1.35;margin:0;border:0;border-radius:0;box-shadow:inset 0 1px #ffffff20;
+ background:var(--tray)!important;color:white!important}
+html[data-theme] main .game #tutorialBox[data-step="0"]:not([hidden]){
+ background:linear-gradient(90deg,#0a1e30 0%,#0a1e30f5 34%,#092129b2 57%,transparent 84%),url(./cloverwick-park.webp) right 57% / cover no-repeat #112d36!important}
+#tutorialBox #tutorialTitle{font-size:16px;font-weight:900;letter-spacing:-.025em}
+#tutorialBox #tutorialText{color:#e3f0f8;margin:3px 0 6px;font-size:13px;max-width:65ch}
+#tutorialBox[data-step="0"] #tutorialText{max-width:58%;text-shadow:0 1px 2px #021526;font-size:12px}
+#tutorialProgress{font-weight:750;font-size:11px;color:var(--gold);margin-bottom:6px}
+html[data-theme] .game #tutorialBox .btn{border-radius:10px;min-height:37px;font-size:12px;padding:7px 11px}
+html[data-theme] .game #tutorialBox #tutorialSkip{background:#0b2739d6!important;color:#fff!important;border:1px solid #85abb5!important}
+html[data-theme] .game #tutorialBox:not([data-step="0"]) #tutorialProgress{display:inline-block;margin:0 6px 0 0}
+html[data-theme] .game #tutorialBox:not([data-step="0"]) #tutorialSkip{font-size:11px;min-height:30px}
+html[data-theme] main .game #hqTravelBar{border-radius:0;border:0;margin-bottom:0}
+html[data-theme] main .game #hqTravelBar .btn{border-radius:9px;font-size:12px;padding:6px 8px}
+@media(orientation:landscape){
+ html[data-theme] main.wrap{gap:4px;padding:max(3px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ html #loadingScreen[data-stage=game]:not([hidden]){background:linear-gradient(90deg,#041623c9,transparent 74%),url(./cloverwick-park.webp) center/cover no-repeat #081b21!important}
+ #loadingScreen #crossroadsLoading:not([hidden]){align-self:flex-start;max-width:48%;justify-content:center;padding:0;text-align:center;gap:clamp(4px,1.4vh,12px)}
+ #loadingScreen #loadingName{font-size:clamp(14px,3vw,34px)}#loadingName span{font-size:clamp(27px,7vw,82px)}
+ #crossroadsLoading .loading-progress{margin-top:4%;padding:9px 13px}
+ #crossroadsLoading .loading-version{display:block}
+ html[data-theme] #cloverwick main nav.panelnav{width:78px;flex-basis:78px!important;justify-content:center;gap:6px}
+ html[data-theme] #cloverwick main nav.panelnav button[data-panel]{min-height:0;max-height:90px;font-size:12px}
+ html[data-theme] main .side:not(.collapsed){flex-basis:clamp(255px,32vw,385px)!important;width:clamp(255px,32vw,385px)}
+ #companySummary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .panelnav .nav-icon{width:40px;height:40px}
+}
+@media (orientation:landscape) and (max-height:600px){
+ html[data-theme] main header.top{min-height:34px}
+ html[data-theme] header.top #fullToggle{height:33px;width:35px}
+ html[data-theme] .top #companyLogo{height:30px;width:30px;flex-basis:30px;border-radius:8px}
+ html[data-theme] #companyNameDisplay,html[data-theme] #companyNameDisplay.studio-default{font-size:13px;white-space:nowrap}
+ html[data-theme] #cloverwick .top .brand p{font-size:9px;margin-top:1px}
+ html[data-theme] #cloverwick main nav.panelnav{flex-basis:63px!important;width:63px;gap:3px}
+ html[data-theme] #cloverwick main nav.panelnav button[data-panel]{border-radius:10px!important;max-height:65px;font-size:10px;gap:1px;padding:2px 0 4px}
+ .panelnav .nav-icon{width:clamp(19px,7.6vh,31px);height:clamp(19px,7.6vh,31px)}
+ #jobHud{height:34px;padding:2px 9px;gap:7px;font-size:12px}#hudPay{font-size:12px}
+ #hudProperty{font-size:12px}.taskSummary{gap:2px}
+ html[data-theme] main .game #touchMow{height:62px;width:62px;font-size:12px}
+ html[data-theme] main .game #touchMow[aria-label^=Interact]{font-size:10px}
+ .game #joystick{width:77px;height:77px}
+ html[data-theme] main .game #tutorialBox:not([hidden]){padding:6px 9px}
+ #tutorialBox #tutorialTitle{font-size:14px}
+ #tutorialBox #tutorialText,#tutorialBox[data-step="0"] #tutorialText{font-size:11px;margin:2px 0 4px}
+ #tutorialProgress{display:inline-block;margin-right:7px}
+ html[data-theme] .game #tutorialBox .btn{min-height:30px;font-size:11px;padding:5px 9px}
+ html[data-theme] main .side .card{padding:10px}
+ html[data-theme] #cloverwick main .card .panel-title{margin:-10px -10px 10px;min-height:44px;font-size:16px}
+ #companySummary>div{font-size:11px}
+}
+@media(max-width:375px),(max-height:350px){
+ html[data-theme] main header.top{gap:4px;min-height:40px}
+ .top .brand{gap:5px}
+ html[data-theme] #companyNameDisplay,html[data-theme] #companyNameDisplay.studio-default{font-size:11px}
+ .top #companyLogo{width:31px;height:31px;flex-basis:31px}
+ html[data-theme] #cloverwick .top :is(.money,.seed-wallet){padding:0 4px;gap:2px;font-size:11px}
+ html[data-theme] header.top #fullToggle{width:33px;height:34px}
+ html[data-theme] #cloverwick main nav.panelnav button[data-panel]{font-size:9px}
+ .panelnav .nav-icon{width:27px;height:27px}
+ #jobHud{gap:6px;padding:4px 8px;height:36px;font-size:12px}#hudProperty,#hudPay{font-size:12px}
+ html[data-theme] .game #tutorialBox .btn{font-size:11px;padding:6px}
+ #tutorialBox[data-step="0"] #tutorialText{max-width:68%}
+}
+@media(max-height:350px) and (orientation:landscape){
+ .panelnav .nav-icon{height:18px;width:18px}
+ html[data-theme] .game:has(#tutorialBox:not([hidden])) #jobHud{display:none}
+ #crossroadsLoading #loadingTip{display:none}#crossroadsLoading .loading-progress{margin-top:2%}
+}
+@media(orientation:portrait) and (max-height:685px){
+ .panelnav .nav-icon{width:27px;height:27px}
+ .game:has(#tutorialBox:not([hidden])) #jobHud{display:none}
+}
+@media(orientation:portrait) and (min-width:761px){
+ html[data-theme] main .side:not(.collapsed){height:auto;width:100%;max-height:39dvh}
+ html[data-theme] .wrap .layout{display:flex!important;flex-direction:column!important}
+ html[data-theme] #cloverwick main nav.panelnav{display:flex;width:100%;flex-direction:row!important}
+}
+@media(prefers-reduced-motion:reduce){#hudFill{transition:none}}
+@media(orientation:portrait){
+ html #loadingScreen[data-stage=game]:not([hidden]){background:linear-gradient(180deg,#0419399c,transparent 35%,transparent 66%,#07192766 76%,#051522f2),url(./cloverwick-portrait.webp) center 60% / cover no-repeat #081b21!important}
+ #loadingScreen #crossroadsLoading:not([hidden]){padding-top:clamp(15px,8vh,100px)}
+ #loadingScreen #loadingName{font-size:clamp(17px,5.4vw,34px)}
+ #loadingName span{font-size:clamp(38px,15.2vw,85px)}
+}
+@media(max-width:375px) and (orientation:portrait){
+ #loadingScreen #crossroadsLoading:not([hidden]){padding-top:3vh}
+ #crossroadsLoading .loading-progress{padding:8px 12px}
+ #crossroadsLoading #loadingTip{font-size:11px}
+}
+@media(orientation:landscape) and (max-width:725px){
+ html[data-theme] main .side:not(.collapsed){flex-basis:220px!important;width:220px}
+ .game:has(#tutorialBox:not([hidden])) #jobHud{display:none}
+ #jobHud{gap:4px;padding-inline:5px}
+ #hudPay{padding-left:5px}
+}
+html[data-theme] #cloverwick .game #tutorialBox[data-step="0"]:not([hidden]){background:linear-gradient(90deg,#081e30 0%,#0a1e30fa 32%,#0a1e30cb 54%,transparent 84%),url(./cloverwick-park.webp) right 57% / cover no-repeat #112d36!important}

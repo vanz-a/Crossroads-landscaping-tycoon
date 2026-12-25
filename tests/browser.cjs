@@ -210,7 +210,7 @@ const configs=[
           await route.fulfill({response,body:instrumented});
         });
         await qa.goto(url+'ad-test.html?v=1.9.2.1');await qa.bringToFront();await qa.waitForFunction(()=>document.querySelector('#loadingScreen').hidden);
-        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*1\.9\.2/);
+        assert.match(await qa.locator('#bannerAd').textContent(),/AD TEST.*2\.0\.0 RC1/);
         const before=await qa.evaluate(()=>window.__finishContractForCI());
         await qa.locator('#testAdOverlay').waitFor({state:'visible'});assert.equal(await qa.locator('#testAdTitle').textContent(),'Double your rewards?');
         const amount=async id=>Number((await qa.locator('#'+id).textContent()).replace(/[^0-9]/g,''));

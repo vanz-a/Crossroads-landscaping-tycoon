@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1525">
+<title>Cloverwick LT · iPhone playtest · V2.0.0 RC1</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f8ff;--soft:#bbcade;--mint:#6af4c6;--lime:#c4f975;--gold:#ffda89;--red:#ffa39f;--line:#2d4156;--base:#091421;--panel:#102035;--inset:#0a1728;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.43;-webkit-text-size-adjust:100%;font-size:16px;color:var(--ink);background:var(--base)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse 620px 390px at 50% 0,#17444277,transparent),var(--base);min-height:100vh}
+main{max-width:710px;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));margin:auto}
+header,.flex,.identity,summary,.stats,.actions,.meter{display:flex;align-items:center;gap:12px}header{justify-content:space-between;gap:8px}header img{width:51px;height:51px;border-radius:13px;box-shadow:0 0 0 1px #fff2,0 4px 16px #0003}
+.kicker,.over{letter-spacing:.14em;font-size:11px;font-weight:800;text-transform:uppercase;color:var(--mint)}
+.identity strong{display:block;font-size:15px;line-height:1.18;letter-spacing:-.02em}.identity{gap:10px}
+.build{background:#ffe8a00e;color:var(--gold);padding:5px 8px;border-radius:7px;font-size:12px;font-weight:800;border:1px solid #f7d99644;white-space:nowrap}
+h1,h2,h3,p{margin:0}h1{font-weight:850;font-size:clamp(29px,7vw,38px);letter-spacing:-.045em;line-height:1.07;margin:24px 0 8px}h2{font-size:21px;letter-spacing:-.025em}h3{font-size:16px;line-height:1.28;font-weight:750;letter-spacing:-.012em}
+p{color:var(--soft);font-size:15px}strong{color:var(--ink)}.small{font-size:13px}
+.meter{z-index:5;position:sticky;top:0;padding:13px 0 12px;gap:10px;margin-top:5px;background:linear-gradient(#0c1d2e 85%,#0c1d2ef5);box-shadow:0 1px #293d50,0 12px 20px -18px #000;isolation:isolate}
+.meter:before{content:"";position:absolute;inset:0 -16px;background:inherit;z-index:-1}
+.grow{flex:1;min-width:0}.stats{font-variant-numeric:tabular-nums;font-size:13px;gap:0;justify-content:space-between;font-weight:700;line-height:1.1}
+#passed{color:var(--mint)}#failed{color:var(--red)}#left{color:var(--soft)}
+.track{display:flex;height:7px;border-radius:8px;overflow:hidden;background:#31465c;margin-top:8px}
+#win{background:linear-gradient(90deg,var(--mint),var(--lime))}#loss{background:#f08a83}
+a,button,summary,label{touch-action:manipulation}button,a.action{font:inherit;font-size:14px;display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:44px;padding:8px 12px;text-align:center;background:#21364b;border:1px solid #45617c;border-radius:11px;color:#e7f2ff;font-weight:700;cursor:pointer;text-decoration:none}
+a.action{font-size:13px;background:#192f45;border-color:#37516a;color:#ebf4ff}
+a.action svg,.arrow{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input,textarea{display:block;margin-top:6px;min-height:44px;width:100%;border:1px solid #435a71;color:var(--ink);background:var(--inset);border-radius:10px;font:inherit;font-weight:450;padding:10px 11px;font-size:16px}input::placeholder,textarea::placeholder{color:#8fa4bb}
+textarea{resize:vertical;min-height:85px}label{font-size:14px;color:var(--soft);font-weight:650}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hint{border-left:3px solid var(--gold);padding:0 0 0 12px;margin:18px 0;font-size:14px}
+.hint strong{color:var(--gold)}.fields{display:grid;gap:12px;grid-template-columns:1fr 1fr}.fields label{min-width:0}
+#saveState{margin:8px 0 20px;color:var(--soft)}#saveState.problem{color:var(--gold)}
+details.group{border-radius:16px;border:1px solid var(--line);background:var(--panel);margin-top:11px}
+summary{list-style:none;cursor:pointer;user-select:none;padding:16px 13px;gap:10px}summary::-webkit-details-marker{display:none}
+.num{font-variant-numeric:tabular-nums;color:var(--mint);font-size:12px;letter-spacing:.02em;font-weight:800}
+.groupTitle{font-weight:750;letter-spacing:-.02em;flex:1;font-size:17px;line-height:1.19}.count{font-size:13px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft)}
+.count.pass{color:var(--mint)}.count.fail{color:var(--red)}.arrow{color:var(--soft);width:14px;flex-shrink:0}details[open]>summary .arrow{transform:rotate(180deg)}
+.check{padding:17px 14px;border-top:1px solid var(--line);scroll-margin-top:84px}
+.check h3{display:flex;gap:9px}.check h3:before{width:8px;height:8px;border-radius:50%;align-self:flex-start;margin-top:6px;flex:none;content:"";box-shadow:0 0 0 1px #7690a8}
+.check[data-result=pass] h3:before{background:var(--mint);box-shadow:none}.check[data-result=fail] h3:before{background:var(--red);box-shadow:none}
+.check p{margin:7px 0 12px}.check p strong{font-weight:650}
+.choices{display:grid;grid-template-columns:1fr .9fr 1.22fr;gap:5px;padding:4px;background:#091423;border-radius:12px}
+.choices button{padding:6px 2px;color:var(--soft);border:1px solid transparent;border-radius:9px;background:transparent;font-weight:650;font-size:14px}
+.choices [aria-pressed=true]{background:#243b52;color:var(--ink)}.choices [data-value=pass][aria-pressed=true]{color:#062e25;background:var(--mint)}
+.choices [data-value=fail][aria-pressed=true]{color:#461c22;background:var(--red)}
+.check label{display:block;margin-top:12px}.check label[hidden]{display:none}
+#results{margin:26px 0 12px;scroll-margin-top:84px}#results p{margin:7px 0 14px}#results label{display:block;margin-top:14px}.actions{gap:8px;margin-top:12px}.actions button{flex:1;font-size:15px;font-weight:750;min-height:48px}
+button.primary{background:linear-gradient(105deg,var(--mint),var(--lime));color:#0b2724;border:0}
+#preview{min-height:185px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap}#feedback{color:var(--gold);min-height:20px}#results .end{justify-content:space-between;gap:8px}#results .end a{color:var(--mint);font-size:14px;display:flex;align-items:center;min-height:44px}
+button:active,a:active{filter:brightness(.86)}
+[hidden]{display:none!important}
+@media(max-width:369px){.identity strong{font-size:14px}.identity img{width:44px;height:44px}.kicker{letter-spacing:.08em}.stats{font-size:12px}.meter a.action{font-size:12px;padding:6px 8px}.meter a.action svg{display:none}.actions button{font-size:14px;padding:7px}.check{padding:15px 11px}.choices button{font-size:13px}.groupTitle{font-size:16px}.build{font-size:11px}summary{gap:8px}}
+@media(max-height:430px){.meter{position:relative}}
+@media(min-width:600px){.check{padding:20px}.check h3{font-size:18px}.check p{font-size:16px}.stats{font-size:14px}summary{padding:18px 20px}.groupTitle{font-size:19px}.choices{max-width:365px}}
+</style>
+</head>
+<body>
+<main id="top">
+<header>
+<div class="identity"><img src="./assets/cloverwick-lt-v1-180.png" width="51" height="51" alt=""><div><div class="kicker">VANZ-A</div><strong>Cloverwick<br>Landscaping Tycoon</strong></div></div>
+<div class="build">V2.0.0 RC1</div>
+</header>
+<h1>iPhone playtest</h1>
+<p>Keep this checklist in Safari. Play from the original Home Screen icon and switch back here to log each result.</p>
+<div class="meter">
+<div class="grow">
+<div class="stats" role="status"><span id="passed">0 passed</span><span id="failed">0 failed</span><span id="left">0 left</span></div>
+<div class="track" aria-hidden="true"><div id="win"></div><div id="loss"></div></div>
+</div>
+<a class="action" href="#results">Report <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></a>
+</div>
+<p class="hint"><strong>Protect your company.</strong> Export your save before updating. Keep the original app and its data. Use a test company for recovery experiments. Leave unavailable checks on “Not tested.”</p>
+<div class="fields">
+<label>iPhone model<input id="device" autocomplete="off" placeholder="e.g. iPhone 15" maxlength="60"></label>
+<label>iOS version<input id="os" autocomplete="off" placeholder="e.g. 18.7" maxlength="30"></label>
+</div>
+<p class="small" id="saveState" role="status">Checklist results stay on this device.</p>
+<noscript>Enable JavaScript to use the interactive checklist.</noscript>
+<div id="groups"></div>
+<section id="results">
+<div class="over">VANZ-A · QA</div>
+<h2>Playtest report</h2>
+<p>For a failure, note what you did and what happened. In the game, open <strong>Settings → Report a problem → Preview report</strong>. Review it and include it separately with a screenshot if helpful.</p>
+<label>Other notes<textarea id="notes" rows="3" maxlength="1500" placeholder="Graphics mode, FPS, time played, or anything that felt off…"></textarea></label>
+<label>Report preview<textarea id="preview" rows="9" readonly spellcheck="false"></textarea></label>
+<div class="actions"><button class="primary" type="button" id="copy">Copy results</button><button type="button" id="share">Share results</button></div>
+<p class="small" id="feedback" role="status"></p>
+<div class="flex end"><a href="#top">Back to top</a><button id="next" type="button">Next untested check</button></div>
+</section>
+</main>
+<script>
+'use strict';
+const groups=[
+ ['Install & verify',[
+ ['backup','Export before updating','Open <strong>Settings → Save &amp; Recovery → Export current company</strong>. Confirm a save file appears in Files. If export fails, stop here and keep the current installation.'],
+ ['update','Update the existing app','While online, open <strong>Settings → App &amp; Offline Play → Check for app updates</strong>. Tap <strong>Save and apply update</strong> if offered. Look for V2.0.0 RC1 on launch or under About. If an older version still appears, stop and report it.'],
+ ['launch','Check the icon and startup','The Home Screen shows the Cloverwick LT icon. The VANZ-A intro and title lead into the game without a blank screen. Record any old icon without deleting it.'],
+ ['progress','Compare your company','Check cash, seeds, contracts, crew, gear and company name against your previous session. Check for expected offline earnings. Stop if progress is missing.']
+ ]],
+ ['Save & restart',[
+ ['manual','Save a recognizable cut','Mow an L shape on a solo lawn. In <strong>Settings → Save &amp; Recovery</strong>, tap <strong>Save now</strong>. Confirm the customer, cut tiles, job seeds and timer. Screenshot the receipt. No save warning should appear.'],
+ ['solo','Reopen the same lawn offline','Wait for offline play to be available. Switch off Wi-Fi and cellular data. Swipe the game away in the app switcher, then reopen from Home Screen. Look for <strong>On launch → Lawn restored</strong> in Save &amp; Recovery. Check the cut pattern, position, customer, seeds and time. The timer resumes during play. Reconnect.'],
+ ['crew','Repeat with employees','Repeat the save and offline restart with your crew on a lawn. The launch receipt should match the saved job. Mowing should resume smoothly once the lawn is playable. Reconnect.'],
+ ['autosave','Check background saving','Cut another strip. Without tapping Save now, switch apps, lock the phone briefly and return. The new strip should remain. Repeat and swipe the game away before reopening. Check for lost progress.']
+ ]],
+ ['Contract rewards',[
+ ['pending','Reopen a pending bonus','Complete a job. At the optional reward offer, note the normal cash and seed totals. Swipe the game away and reopen. The same contract bonus should be available, with base pay credited once.'],
+ ['bonus','Claim exactly once','If the simulated offer appears, tap <strong>Watch optional ad → Complete test ad</strong>. Confirm only the displayed extra net cash and job seeds arrive. Reopen. The bonus should stay credited with no second claim.'],
+ ['skip','Skip the next bonus','Finish a different contract and tap <strong>Continue without bonus</strong>. On reopen, base pay and seeds should remain with no extra payout or repeated offer.'],
+ ['history','Review customer history','Visit headquarters and open <strong>Customer history</strong> at contract management. Confirm the completed visit appears once, older visits remain and sorting by season works. The list should open in front.']
+ ]],
+ ['Graphics & controls',[
+ ['scene','Inspect the lawn in motion','Move past a building, tree and obstacle. Check mower detail, character motion, grass edges and shadows. Cut and uncut areas should be easy to tell apart. Watch for flicker, gaps or objects hiding your route.'],
+ ['touch','Use both thumbs and rotate','Steer while holding MOW, release both controls, pinch to zoom, then rotate and repeat. Check the timer, wallet and touch targets around the camera cutout and bottom edge. Nothing should stick or overlap.'],
+ ['menus','Check the redesigned menus','Open Job, Gear, Company, Shop, Settings and Rewards. Scroll each one. Compare equipment artwork, prices, selected items and button labels. Open HQ and the garage. Check for clipped text or unreachable controls.'],
+ ['appearance','Compare light and dark','Switch iPhone appearance from Light to Dark and back. Check the lawn, menus and reward text in each. Confirm contrast stays readable and play resumes after switching.'],
+ ['graphics','Check reduced graphics','Compare <strong>Settings → Graphics</strong> on High and Low. Try Battery saver. The lawn, route and controls should stay clear. If the game falls back to 2D, note whether it remains playable. Restore your preferred settings.']
+ ]],
+ ['Long play & recovery',[
+ ['session','Play for 30 minutes','Enable <strong>Show performance monitor</strong>. Play with employees, use the shops and return to HQ. Note FPS at the start and end. Watch for heat, stalls during autosaves, shadow judder or workers getting stuck. Save and reopen.'],
+ ['import','Test an exported copy','Only in a separate disposable test company, export a test save, make a small purchase, then use <strong>Import save file</strong> with that export. After relaunch, the test company should match the exported state. Skip if you only have your main company.'],
+ ['storage','Observe low storage safely','Only if a test device is already low on storage, check that failed saves show a warning. After space is available again, save and reopen. Verify the latest successful save. Never fill your phone or clear game data for this test.']
+ ]]
+];
+const $=id=>document.getElementById(id), key='cloverwick-lt:iphone-checklist:2.0.0-rc1';
+const parts=[], fields=['device','os','notes'];
+let stored={};
+try { const obj=JSON.parse(localStorage.getItem(key)||'{}'); if(obj&&typeof obj==='object')stored=obj } catch {}
+for (const name of fields) $(name).value=typeof stored[name]==='string'?stored[name].slice(0,$(name).maxLength):'';
+function make(tag,cls,parent,content){
+ const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;parent.appendChild(el);return el
+}
+const labels={pass:'Pass',fail:'Fail',na:'Not tested'};
+const sections=groups.map(([title,tests],index)=>{
+ const group=make('details','group',$('groups')),summary=make('summary','',group);
+ make('span','num',summary,'0'+(index+1));make('span','groupTitle',summary,title);
+ const count=make('span','count',summary);
+ summary.insertAdjacentHTML('beforeend','<svg viewBox="0 0 20 20" class="arrow" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>');
+ const rows=tests.map(([id,name,body])=>{
+  const row=make('div','check',group);row.dataset.result=['pass','fail'].includes(stored[id])?stored[id]:'na';
+  const heading=make('h3','',row,name);heading.id='check-'+id;heading.tabIndex=-1;
+  make('p','',row).innerHTML=body;
+  const status=make('div','choices',row);status.setAttribute('role','group');status.setAttribute('aria-labelledby',heading.id);
+  for(const [value,text] of Object.entries(labels)){
+   const b=make('button','',status,text);b.type='button';b.dataset.value=value;
+   b.addEventListener('click',()=>{row.dataset.result=value;refresh()});
+  }
+  const lab=make('label','',row,'What went wrong?');const reason=make('textarea','',lab);
+  reason.rows=2;reason.maxLength=500;reason.placeholder='What happened and when?';reason.value=typeof stored[id+'Note']==='string'?stored[id+'Note'].slice(0,500):'';
+  const result={id,row,heading,group,name,reason,lab,status};parts.push(result);return result;
+ });
+ return {title,group,count,rows}
+});
+function refresh(){
+ const data={};for(const name of fields)data[name]=$(name).value;
+ const report=['Cloverwick Landscaping Tycoon · V2.0.0 RC1','iPhone Home Screen playtest', (data.device.trim()||'Model unspecified')+' · iOS '+(data.os.trim()||'unspecified')];
+ let passed=0,failed=0;
+ for(const {title,rows,count} of sections){
+  let done=0,errors=0;report.push('',title);
+  for(const {row,status,reason,lab,id,name} of rows){
+   const v=row.dataset.result;data[id]=v;
+   for(const b of status.children)b.setAttribute('aria-pressed',String(b.dataset.value===v));
+   lab.hidden=v!=='fail';if(reason.value)data[id+'Note']=reason.value;
+   if(v==='pass'){done++;passed++}else if(v==='fail'){done++;errors++;failed++}
+   report.push(labels[v]+' — '+name+(v==='fail'&&reason.value.trim()?' · '+reason.value.trim():''));
+  }
+  count.textContent=done+' / '+rows.length;count.className='count'+(errors?' fail':done===rows.length?' pass':'');
+ }
+ const total=parts.length,left=total-passed-failed;
+ $('passed').textContent=passed+' passed';$('failed').textContent=failed+' failed';$('left').textContent=left+' left';
+ $('win').style.width=passed*100/total+'%';$('loss').style.width=failed*100/total+'%';
+ report.splice(3,0,passed+' passed · '+failed+' failed · '+left+' not tested');
+ if(data.notes.trim())report.push('','Notes',data.notes.trim());
+ $('preview').value=report.join('\n');$('feedback').textContent='';
+ $('next').hidden=!left;
+ let saved=false;
+ try {localStorage.setItem(key,JSON.stringify(data));saved=true} catch {}
+ const message=saved?'Saved in this browser only. Copy results before leaving.':'Storage unavailable. Copy results before leaving this page.';
+ if($('saveState').textContent!==message)$('saveState').textContent=message;
+ $('saveState').classList.toggle('problem',!saved)
+}
+document.addEventListener('input',refresh);
+$('next').onclick=()=>{
+ const item=parts.find(p=>p.row.dataset.result==='na');if(!item)return;
+ item.group.open=true;item.heading.focus({preventScroll:true});item.row.scrollIntoView({block:'start'});
+};
+function manualCopy(){
+ $('preview').focus();$('preview').select();$('preview').setSelectionRange(0,$('preview').value.length);
+ $('feedback').textContent='Touch and hold the selected report, then tap Copy.'
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('preview').value);$('feedback').textContent='Copied. Paste the report in the development chat.'}
+ catch{manualCopy()}
+};
+if(typeof navigator.share!=='function')$('share').hidden=true;
+$('share').onclick=async()=>{
+ try{await navigator.share({title:'Cloverwick LT playtest',text:$('preview').value});$('feedback').textContent='Share sheet closed.'}
+ catch(e){if(e.name!=='AbortError')manualCopy()}
+};
+refresh();
+(parts.find(p=>p.row.dataset.result==='na')||parts[0]).group.open=true;
+</script>
+</body>
+</html>

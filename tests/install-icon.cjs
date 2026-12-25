@@ -70,5 +70,10 @@ const getInstallInfo=async p=>p.evaluate(async()=>{
   await p.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
   await p.goto(url+'install.html',{waitUntil:'commit'});await p.waitForURL(url);assert.equal(await p.title(),'Old mower');
   console.log('PASS standalone fallback returns to regular game URL');
+  await c.setOffline(true);
+  await p.goto(url+'install.html?v=cloverwick-lt-v1',{waitUntil:'commit'});
+  await p.waitForURL(url);assert.equal(await p.title(),'Old mower');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('crossroads-snapshot-v1')),'preserved-test-company');
+  console.log('PASS legacy Home Screen install link redirects offline and preserves progress');
  }finally{await b?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

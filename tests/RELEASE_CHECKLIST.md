@@ -136,3 +136,12 @@ Use a test company on both iPhone Home Screen and Android. Keep the original ins
 4. On a test device, check backup recovery, export and import, low storage and recovery after freeing space. Run a 30-minute session with employees, noting heat, stutter and lost progress. Record device, OS, version and each result. Attach the in-game report for any failure.
 
 Physical checks, signed distribution and live provider approval remain separate release gates. Simulated ads only.
+
+## Cloverwick LT V2.0.0 RC1 · Physical playtest pending
+
+Use [the interactive iPhone playtest](../iphone-test.html) in Safari alongside the existing Home Screen app. Before updating, export the current company and keep the original app. Confirm the same 2.0.0 RC1 label in Settings and on the title screen. Record a device result separately from browser simulation. Do not fill up a phone or overwrite a real company to force a recovery test.
+
+- Compare the start screen, overhead and zoom views, mower, operators, crew, terrain, home, HQ, garage and all six panels. On small screens check controls, the job progress and reward choices in portrait and landscape. Repeat with Light, Dark and Battery saver.
+- Recheck the exact customer, cut tiles, position, job seeds and timer across an offline force-quit, both solo and with a crew. Check the optional reward before accepting, after accepting and after skipping it. A claim must be paid once.
+- Compare the frame rate, heat and pauses during a 30-minute crew session. Report low-storage behavior only on an appropriate test device. Include the build, model, iOS version and reproduction notes.
+- Preserve the regular app URL, app ID, installation artwork, storage keys, compact save and checkpoint formats. Live ads stay disabled. No native store submission or device result is implied.
