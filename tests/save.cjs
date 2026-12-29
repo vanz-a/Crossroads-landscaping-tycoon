@@ -175,5 +175,47 @@ async function test(name,fn){try{await fn();passed++;console.log('PASS',name)}ca
    assert.equal(env(initial).run('save.money'),12345);
   }
  });
+ for(const action of ['restoreSave','import','resetCompany'])await test('CLT-005 stale tab cannot replace or rotate progress through '+action,async()=>{
+  const e=env({[primary]:older,[backup]:olderList});
+  e.run('refreshBackupChoices()');e.answer=true;
+  // Another window has committed the completed job since this tab loaded.
+  e.storage.set(primary,newer);e.storage.set(checkpoint,newer);
+  const expected=Object.fromEntries(e.storage);
+  if(action==='import')await e.import(fixture(25));else e.el(action).onclick();
+  assert.equal(e.reloads,0);assert.deepEqual(Object.fromEntries(e.storage),expected);
+  assert.match(e.el('saveStatus').textContent,/another game tab/i);
+ });
+ await test('CLT-006 unreadable protected data never exports an incomplete archive',async()=>{
+  let blocked=true;
+  const initial={[primary]:newer,[checkpoint]:older,[backup]:olderList};
+  const e=env(initial,start,k=>{if(k===primary&&blocked)throw Error('storage denied')});
+  e.startup();e.el('exportStoredSave').onclick();
+  assert(!e.clicked);assert.match(e.el('saveStatus').textContent,/export.*retry/i);
+  blocked=false;e.el('exportStoredSave').onclick();
+  const contents=JSON.parse(await e.blob.text());
+  for(const [k,v] of Object.entries(initial))assert.equal(contents[k],v);
+  assert.deepEqual(Object.fromEntries(e.storage),initial);
+ });
+ await test('Backup preview identifies the selected job or pending offer without writing',()=>{
+  const lawn=fixture(900,start-3000);
+  lawn.company.activeJob={contractId:1,layoutVisit:1,tileCount:40,cut:[1,3],time:38.1,jobSeeds:2,player:{x:2,y:3,dir:0}};
+  const initial={[primary]:older,[backup]:encode([recent,lawn])};
+  const e=env(initial);e.run('refreshBackupChoices()');
+  const card=e.el('backupPreview');
+  assert.equal(card.hidden,false);assert.match(card.textContent,/Henderson.*120.*3 seeds pending/);
+  e.el('backupChoice').value=String(start-3000);e.el('backupChoice').onchange();
+  assert.match(card.textContent,/Henderson.*2\/40 tiles.*39s left/);
+  e.el('restoreSave').onclick();assert.match(e.confirms.at(-1),/2\/40 tiles/);
+  assert.deepEqual(Object.fromEntries(e.storage),initial);
+ });
+ await test('A changed backup with the same timestamp requires a fresh confirmation',()=>{
+  const e=env({[primary]:older,[backup]:encode([recent])});
+  e.run('refreshBackupChoices()');e.answer=true;
+  e.storage.set(backup,encode([fixture(50)]));e.el('restoreSave').onclick();
+  assert.equal(e.reloads,0);assert.equal(e.confirms.length,0);
+  assert.equal(e.storage.get(primary),older);assert.match(e.el('saveStatus').textContent,/changed/i);
+  e.storage.delete(backup);e.run('refreshBackupChoices()');
+  assert(e.el('backupPreview').hidden);assert(e.el('restoreSave').disabled);
+ });
  console.log('TOTAL:',passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;
 })()
