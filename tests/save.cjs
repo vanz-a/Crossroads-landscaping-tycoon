@@ -21,10 +21,10 @@ const fixture=(money=500,savedAt=start)=>({schema:1,company:{
 const primary='crossroads-snapshot-v1',backup='crossroads-backups-v1',legacy='crossroads-save';
 const minimal=(money,savedAt)=>({schema:1,company:{money,savedAt}});
 const encode=JSON.stringify;
-function env(initial={},now=start){
+function env(initial={},now=start,beforeRead){
  const storage=new Map(Object.entries(initial));const elements={};let clicked,blob,reloaded=0,confirmed=[],answer=false,ticks=0;const date=class extends Date{constructor(...args){super(...(args.length?args:[now]))}static now(){return now}};
  const el=id=>elements[id]??=( {value:'0',textContent:'',options:[],replaceChildren(){this.options=[]},append(o){this.options.push(o)},addEventListener(){}} );
- const ctx=vm.createContext({Date:date, localStorage:{getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(k,v)},document:{getElementById:el,createElement:tag=>tag==='a'?{click(){clicked=this}}:{}},
+ const ctx=vm.createContext({Date:date, localStorage:{getItem:k=>{beforeRead?.(k);return storage.has(k)?storage.get(k):null},setItem:(k,v)=>storage.set(k,v)},document:{getElementById:el,createElement:tag=>tag==='a'?{click(){clicked=this}}:{}},
  el,Blob,URL:{createObjectURL:b=>(blob=b,'blob:mock'),revokeObjectURL(){}},setTimeout(){},confirm:s=>(confirmed.push(s),answer),location:{reload(){reloaded++}},
  advanceCrew:()=>{ticks++;vm.runInContext('state.money++',ctx)},dispatch(){}});
  const run=s=>vm.runInContext(s,ctx);
@@ -135,6 +135,44 @@ async function test(name,fn){try{await fn();passed++;console.log('PASS',name)}ca
    }
    assert.equal(JSON.parse(e.storage.get(backup))[0].company.money,876);
    assert.equal(e.run('saveFailureCode'),'');assert.equal(e.el('saveWarning').hidden,true);
+  }
+ });
+ const checkpoint=primary+'-checkpoint',recent=fixture(12345),old=fixture(500,start-1000);
+ recent.company.adOffer={name:'Henderson',contractId:1,net:120,seeds:3};
+ const newer=encode(recent),older=encode(old),olderList=encode([old]);
+ const withFault=(initial,key,failAt)=>{
+  let count=0;
+  return env(initial,start,k=>{if(k===key&&(!failAt||++count===failAt))throw Object.assign(Error('storage denied'),{name:'SecurityError'})});
+ };
+ for(const [name,key,initial,failAt] of [
+  ['CLT-002 second primary read',primary,{[primary]:newer,[checkpoint]:older},2],
+  ['CLT-002 second checkpoint read',checkpoint,{[checkpoint]:newer,[backup]:olderList},2],
+  ['CLT-003 first primary read',primary,{[primary]:newer,[checkpoint]:older},1],
+  ['CLT-002 first checkpoint read',checkpoint,{[checkpoint]:newer,[backup]:olderList},1],
+  ['CLT-002 first backup read',backup,{[backup]:encode([recent]),[legacy]:encode(old.company)},1]
+ ])await test(name+' preserves cash, offer and ability to save',()=>{
+  const e=withFault(initial,key,failAt);e.startup();
+  assert.equal(e.run('save.money'),12345);assert.equal(e.run('saveGuard'),'');
+  assert.equal(e.run('saveFailureCode'),'');assert.equal(e.run('persist(true)'),true);
+  for(const k of [primary,checkpoint]){
+   const saved=JSON.parse(e.storage.get(k)).company;
+   assert.equal(saved.money,12345);assert.deepEqual(saved.adOffer,recent.company.adOffer);
+  }
+  const reopened=env(Object.fromEntries(e.storage));reopened.startup();
+  assert.equal(reopened.run('save.money'),12345);assert.equal(reopened.run('adOffer.net'),120);
+ });
+ await test('CLT-002 persistent read failures never promote an older copy or partially migrate',async()=>{
+  for(const [key,initial] of [
+   [primary,{[primary]:newer,[checkpoint]:older}],
+   [checkpoint,{[checkpoint]:newer,[backup]:olderList}],
+   [backup,{[backup]:encode([recent]),[legacy]:encode(old.company)}],
+   ['crossroads-equipment',{[legacy]:encode(recent.company),'crossroads-equipment':encode(recent.equipment)}]
+  ]){
+   const e=withFault(initial,key);e.startup();assert.equal(e.run('readBlocked'),true);
+   assert.equal(e.run('persist(true)'),false);assert.equal(e.run('loaded'),null);
+   e.answer=true;await e.import(old);assert.equal(e.reloads,0);
+   assert.deepEqual(Object.fromEntries(e.storage),initial);
+   assert.equal(env(initial).run('save.money'),12345);
   }
  });
  console.log('TOTAL:',passed+' passed, '+failed+' failed');if(failed)process.exitCode=1;

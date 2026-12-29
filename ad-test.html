@@ -297,10 +297,12 @@ window.crossroadsTips=setInterval(()=>{const a=['Tip: employees can work while y
   const moneyEl=document.getElementById('money'),progressEl=document.getElementById('progress'),percentEl=document.getElementById('percent'),timerEl=document.getElementById('timer'),overlay=document.getElementById('overlay'),modalTitle=document.getElementById('modalTitle'),modalText=document.getElementById('modalText'),startBtn=document.getElementById('startBtn'),shopNote=document.getElementById('shopNote');
   const W=800,H=480,cell=20,cols=30,rows=18,lawn={x:100,y:80,w:600,h:360};
   const adTestMode=typeof location!=='undefined'&&(/(?:^|[?&])adTest=1(?:&|$)/.test(location.search||'')||/(?:^|\/)ad-test\.html$/.test(location.pathname||''));
-const saveKey=adTestMode?'crossroads-adtest-snapshot-v1':'crossroads-snapshot-v1',backupKey=adTestMode?'crossroads-adtest-backups-v1':'crossroads-backups-v1';let recoveryMessage='',lastBackup=0,lastBackupAttempt=0,backupFailed=false,retryHiddenSave=false,lastSaved=0,saveReady=false,storageUnavailable=false,saveError='',saveGuard='',observedPrimary=null,readBlocked=false,saveFailureCode='',savePhase='idle';
+const saveKey=adTestMode?'crossroads-adtest-snapshot-v1':'crossroads-snapshot-v1',backupKey=adTestMode?'crossroads-adtest-backups-v1':'crossroads-backups-v1';let recoveryMessage='',lastBackup=0,lastBackupAttempt=0,backupFailed=false,retryHiddenSave=false,lastSaved=0,saveReady=false,saveError='',saveGuard='',observedPrimary=null,readBlocked=false,saveFailureCode='',savePhase='idle';
 const checkpointKey=saveKey+'-checkpoint';
-function rawSave(k){try{return localStorage.getItem(k)}catch{storageUnavailable=true;return null}}
-function readJSON(k){try{return JSON.parse(rawSave(k)||'null')}catch{return null}}
+// Retry transient browser errors once. A second exception is not a missing slot.
+function readStored(k){try{return localStorage.getItem(k)}catch{return localStorage.getItem(k)}}
+function rawSave(k){try{return readStored(k)}catch{return null}}
+function decodeJSON(raw){try{return JSON.parse(raw)}catch{return null}}
 // Validate saved structures before any game state is initialized. Missing legacy
 // sections still use the existing defaults; a present but malformed section does not.
 function object(v){return !!v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).some(k=>['__proto__','constructor','prototype'].includes(k))}
@@ -394,7 +396,8 @@ function unpackRecovery(raw){
  for(let i=1;i<body.length;i++){const code=body.charCodeAt(i)-32;if(code<0||code>=recoveryCodeLimit)throw Error('Invalid recovery code');const entry=code<dict.length?dict[code]:code===dict.length&&dict.length<recoveryCodeLimit?prev+prev[0]:null;if(!entry)throw Error('Invalid recovery sequence');size+=entry.length;if(size>expected)throw Error('Invalid recovery length');parts.push(entry);if(dict.length<recoveryCodeLimit)dict.push(prev+entry[0]);prev=entry}
  const ascii=parts.join('');if(size!==expected||recoveryHash(ascii)!==match[2])throw Error('Recovery checksum mismatch');return JSON.parse(ascii)
 }
-function readRecoveryCopy(k){try{return unpackRecovery(rawSave(k))}catch{return null}}
+function decodeRecovery(raw){try{return unpackRecovery(raw)}catch{return null}}
+function readRecoveryCopy(k){return decodeRecovery(rawSave(k))}
 function packedEncoding(raw){return typeof raw==='string'&&(raw.startsWith(recoveryPrefix)||raw.startsWith(compactPrefix))}
 function primaryEncoding(raw=rawSave(saveKey)){return raw===null?'missing':packedEncoding(raw)?'packed':'json'}
 function verifiedRecoveryPack(data){const packed=packRecovery(data);return packed&&JSON.stringify(unpackRecovery(packed))===data?packed:null}
@@ -418,12 +421,12 @@ function compactPrimary(v,data){
  return compact
 }
 let backupCountRaw,backupCountValue=0;function backupCount(){const raw=rawSave(backupKey);if(raw!==backupCountRaw){backupCountRaw=raw;backupCountValue=backups().length}return backupCountValue}
-function backups(){const a=readRecoveryCopy(backupKey);return Array.isArray(a)?a.filter(v=>validSnapshot(v)&&!!v.company.ads?.qa===adTestMode).sort((a,b)=>b.company.savedAt-a.company.savedAt).slice(0,5):[]}
+function backups(raw=rawSave(backupKey)){const a=decodeRecovery(raw);return Array.isArray(a)?a.filter(v=>validSnapshot(v)&&!!v.company.ads?.qa===adTestMode).sort((a,b)=>b.company.savedAt-a.company.savedAt).slice(0,5):[]}
 function quotaError(e){return e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED'||e?.code===22||e?.code===1014||/quota/i.test(e?.message||'')}
 function saveFailureReason(e){if(saveGuard)return 'PROTECTED_SAVE';if(quotaError(e))return 'STORAGE_FULL';if(e?.name==='SecurityError'||e?.name==='NotAllowedError'||/denied|not allowed|storage unavailable/i.test(e?.message||''))return 'STORAGE_BLOCKED';if(e?.message==='Invalid save data')return 'INVALID_DATA';if(e?.message==='Save could not be verified')return 'VERIFY_FAILED';if(e?.message==='Wrong edition')return 'WRONG_EDITION';return 'UNEXPECTED_'+(e?.name==='TypeError'?'TYPE':e?.name==='ReferenceError'?'REFERENCE':'ERROR')}
 function saveFailureMessage(e){if(saveGuard)return saveGuard;const code=saveFailureCode;const detail={STORAGE_FULL:'Device storage is full.',STORAGE_BLOCKED:'Browser storage is blocked or unavailable.',INVALID_DATA:'The company data did not pass validation.',VERIFY_FAILED:'The saved copy could not be verified.',WRONG_EDITION:'The company belongs to another edition.'}[code]||'Error '+code+' during '+savePhase+'.';return 'Save failed. '+detail+' Export your progress now.'}
 // Retain the newest backups that fit. The current primary is never removed to make room.
-function storeBackup(v){if(!validSnapshot(v))throw Error('Invalid backup');const a=[v,...backups().filter(x=>x.company.savedAt!==v.company.savedAt)].slice(0,5);for(let n=a.length;n>0;n--){const data=JSON.stringify(a.slice(0,n));try{writeRecoveryCopy(backupKey,data,false);lastBackup=Date.now();backupFailed=false;return true}catch(e){if(!quotaError(e))throw e}}return false}
+function storeBackup(v){if(!validSnapshot(v))throw Error('Invalid backup');const a=[v,...backups(readStored(backupKey)).filter(x=>x.company.savedAt!==v.company.savedAt)].slice(0,5);for(let n=a.length;n>0;n--){const data=JSON.stringify(a.slice(0,n));try{writeRecoveryCopy(backupKey,data,false);lastBackup=Date.now();backupFailed=false;return true}catch(e){if(!quotaError(e))throw e}}return false}
 // A successful primary alone cannot clear a failed rotating backup. Retry on
 // demand or at most once a minute while space is tight.
 function maintainBackup(v,manual){
@@ -441,11 +444,11 @@ function reportRecoveryStatus(){
 }
 function writeRecoveryCopy(k,data,pressure){
  if(data.length>=250000&&primaryEncoding(observedPrimary)==='packed'){
-  const compact=verifiedRecoveryPack(data);if(compact){if(pressure)writeWithPressure(k,compact);else localStorage.setItem(k,compact);if(localStorage.getItem(k)!==compact)throw Error('Recovery copy could not be verified');return 'packed'}
+  const compact=verifiedRecoveryPack(data);if(compact){if(pressure)writeWithPressure(k,compact);else localStorage.setItem(k,compact);if(readStored(k)!==compact)throw Error('Recovery copy could not be verified');return 'packed'}
  }
- let original;try{localStorage.setItem(k,data);if(localStorage.getItem(k)!==data)throw Error('Recovery copy could not be verified');return 'json'}catch(e){if(!quotaError(e))throw e;original=e}
- const packed=verifiedRecoveryPack(data);if(packed){try{if(pressure)writeWithPressure(k,packed);else localStorage.setItem(k,packed);if(localStorage.getItem(k)!==packed)throw Error('Recovery copy could not be verified');return 'packed'}catch(e){if(!quotaError(e))throw e}}
- if(pressure&&!packed){writeWithPressure(k,data);if(localStorage.getItem(k)!==data)throw Error('Recovery copy could not be verified');return 'json'}throw original
+ let original;try{localStorage.setItem(k,data);if(readStored(k)!==data)throw Error('Recovery copy could not be verified');return 'json'}catch(e){if(!quotaError(e))throw e;original=e}
+ const packed=verifiedRecoveryPack(data);if(packed){try{if(pressure)writeWithPressure(k,packed);else localStorage.setItem(k,packed);if(readStored(k)!==packed)throw Error('Recovery copy could not be verified');return 'packed'}catch(e){if(!quotaError(e))throw e}}
+ if(pressure&&!packed){writeWithPressure(k,data);if(readStored(k)!==data)throw Error('Recovery copy could not be verified');return 'json'}throw original
 }
 // A worker packs large automatic recovery copies off the render thread. Only
 // the latest verified primary may publish a checkpoint; manual/lifecycle saves
@@ -459,7 +462,7 @@ function makeRecoveryWorker(){if(recoveryWorkerDisabled||typeof Worker!=='functi
 function startRecoveryWorker(){if(recoveryInFlight||!recoveryQueued)return;const worker=makeRecoveryWorker();if(!worker)return;recoveryInFlight=recoveryQueued;recoveryQueued=null;try{worker.postMessage(recoveryInFlight)}catch{recoveryWorkerDisabled=true;try{worker.terminate()}catch{}recoveryWorker=null;finishRecoveryWorker(null)}}
 function finishRecoveryWorker(packed){const data=recoveryInFlight;recoveryInFlight=null;try{
  if(data&&checkpointPending&&data===observedPrimary&&localStorage.getItem(saveKey)===data&&!saveGuard){
-  try{if(!packed)throw Error('Background recovery packing unavailable');writeWithPressure(checkpointKey,packed);if(localStorage.getItem(checkpointKey)!==packed)throw Error('Recovery copy could not be verified');checkpointHealthy=true;checkpointFailureCode='';checkpointFormat='packed (background)'}
+  try{if(!packed)throw Error('Background recovery packing unavailable');writeWithPressure(checkpointKey,packed);if(readStored(checkpointKey)!==packed)throw Error('Recovery copy could not be verified');checkpointHealthy=true;checkpointFailureCode='';checkpointFormat='packed (background)'}
   catch(e){checkpointHealthy=false;checkpointFailureCode=saveFailureReason(e);checkpointFormat='stale or missing'}
   checkpointPending=false;if(!saveFailureCode||saveFailureCode==='BACKUP_UNAVAILABLE'||saveFailureCode.startsWith('CHECKPOINT_'))reportRecoveryStatus()
  }
@@ -467,14 +470,14 @@ function finishRecoveryWorker(packed){const data=recoveryInFlight;recoveryInFlig
 function checkpointCopy(data,explicit,background,stored=data){
  // A compressed primary is already checksummed and round-trip verified. Reuse
  // its exact bytes for the checkpoint; never queue a redundant full JSON copy.
- if(packedEncoding(stored)){checkpointPending=false;recoveryQueued=null;if(explicit)localStorage.setItem(checkpointKey,stored);else writeWithPressure(checkpointKey,stored);if(localStorage.getItem(checkpointKey)!==stored)throw Error('Recovery copy could not be verified');return 'packed (primary)'}
+ if(packedEncoding(stored)){checkpointPending=false;recoveryQueued=null;if(explicit)localStorage.setItem(checkpointKey,stored);else writeWithPressure(checkpointKey,stored);if(readStored(checkpointKey)!==stored)throw Error('Recovery copy could not be verified');return 'packed (primary)'}
  if(background&&data.length>=250000&&!recoveryWorkerDisabled&&typeof Worker==='function'){
-  try{localStorage.setItem(checkpointKey,data);if(localStorage.getItem(checkpointKey)!==data)throw Error('Recovery copy could not be verified');checkpointPending=false;recoveryQueued=null;return 'json'}catch(e){if(!quotaError(e))throw e}
+  try{localStorage.setItem(checkpointKey,data);if(readStored(checkpointKey)!==data)throw Error('Recovery copy could not be verified');checkpointPending=false;recoveryQueued=null;return 'json'}catch(e){if(!quotaError(e))throw e}
   if(makeRecoveryWorker()){checkpointPending=true;recoveryQueued=data;startRecoveryWorker();return 'pending'}
  }
  checkpointPending=false;recoveryQueued=null;return writeRecoveryCopy(checkpointKey,data,!explicit)
 }
-function writeWithPressure(k,data){try{localStorage.setItem(k,data);return}catch(e){if(!quotaError(e))throw e;const original=e,oldBackups=localStorage.getItem(backupKey),oldCheckpoint=localStorage.getItem(checkpointKey),a=backups();let pruned=false,removedCopy=false;
+function writeWithPressure(k,data){try{localStorage.setItem(k,data);return}catch(e){if(!quotaError(e))throw e;const original=e,oldBackups=localStorage.getItem(backupKey),oldCheckpoint=localStorage.getItem(checkpointKey),a=backups(oldBackups);let pruned=false,removedCopy=false;
  try{for(let n=a.length-1;n>=0;n--){try{writeRecoveryCopy(backupKey,JSON.stringify(a.slice(0,n)),false);pruned=true;localStorage.setItem(k,data);return}catch(err){if(!quotaError(err))throw err}}
  // A valid checkpoint no newer than the verified, unchanged primary is redundant.
  // A stale checkpoint can otherwise prevent even the primary from fitting.
@@ -497,19 +500,27 @@ function writePrimary(v,data,explicit){
 }
 let launchSource='None',launchResult='No previous save';
 function loadSnapshot(){
-  const primaryRaw=rawSave(saveKey),primary=readRecoveryCopy(saveKey);observedPrimary=primaryRaw;
-  const checkpointRaw=rawSave(checkpointKey),checkpoint=readRecoveryCopy(checkpointKey);
+ try{
+  // Decode the same bytes used for stale-tab detection. Only fall back on
+  // missing or invalid data, never on a failed storage read.
+  const primaryRaw=readStored(saveKey),primary=decodeRecovery(primaryRaw);observedPrimary=primaryRaw;
   if(validSnapshot(primary)&&!!primary.company.ads?.qa===adTestMode){launchSource='Primary';return primary}
+  const checkpointRaw=readStored(checkpointKey),checkpoint=decodeRecovery(checkpointRaw);
   if(validSnapshot(checkpoint)&&!!checkpoint.company.ads?.qa===adTestMode){launchSource='Checkpoint';recoveryMessage='Recovered latest saved checkpoint.';return checkpoint}
-  // A backup takes precedence over a stale pre-migration legacy save, even
-  // when the primary is missing, malformed JSON, or parses to null.
-  const b=backups()[0];
+  const backupRaw=readStored(backupKey),b=backups(backupRaw)[0];
   if(b){launchSource='Backup';recoveryMessage='Recovered newest valid backup.';return b}
-  if(adTestMode){if(primaryRaw!==null||checkpointRaw!==null||rawSave(backupKey)!==null)saveGuard='Existing test save could not be loaded. Autosaving is paused.';if(storageUnavailable)readBlocked=true;return null}const old=readJSON('crossroads-save'),legacy={schema:1,company:old,equipment:readJSON('crossroads-equipment'),ui:readJSON('crossroads-ui'),polish:readJSON('crossroads-polish')};
-  if(validSnapshot(legacy)){launchSource='Legacy';if(primaryRaw!==null)recoveryMessage='Recovered legacy save.';return legacy}
-  if(primaryRaw!==null||checkpointRaw!==null||rawSave('crossroads-save')!==null||rawSave(backupKey)!==null)saveGuard='Existing company save could not be loaded. Autosaving is paused to protect it.';
-  if(storageUnavailable){readBlocked=true;recoveryMessage='Browser storage is unavailable. Export your progress before leaving.';}
-  return null;
+  const hasCopies=primaryRaw!==null||checkpointRaw!==null||backupRaw!==null;
+  if(adTestMode){if(hasCopies)saveGuard='Existing test save could not be loaded. Autosaving is paused.';return null}
+  const legacyRaw=readStored('crossroads-save'),old=decodeJSON(legacyRaw);
+  if(old){
+   const legacy={schema:1,company:old,equipment:decodeJSON(readStored('crossroads-equipment')),ui:decodeJSON(readStored('crossroads-ui')),polish:decodeJSON(readStored('crossroads-polish'))};
+   if(validSnapshot(legacy)){launchSource='Legacy';if(primaryRaw!==null)recoveryMessage='Recovered legacy save.';return legacy}
+  }
+  if(hasCopies||legacyRaw!==null)saveGuard='Existing company save could not be loaded. Autosaving is paused to protect it.';
+ }catch{
+  readBlocked=true;recoveryMessage='Browser storage could not be read. Reopen the game to retry before playing.';
+ }
+ return null;
 }
 let loaded=loadSnapshot(),save=loaded?.company||{};if(normalizeEquipmentLevels(loaded))recoveryMessage=(recoveryMessage?recoveryMessage+' ':'')+'Legacy equipment upgrade levels adjusted to the supported 1–10 range.';lastSaved=save.savedAt||0;lastBackup=backups()[0]?.company.savedAt||0;const ads=adState(save.ads,adTestMode);let testAd=null,adOffer=save.adOffer?{...save.adOffer}:null,jobSeeds=0,adReturnFocus=null,jobLayoutVisit=0,offlineRemainder=save.offlineRemainder||0,checkpointHealthy=true,checkpointFailureCode='',checkpointFormat='none';
 function saveStatus(msg){const n=document.getElementById('saveStatus');if(n)n.textContent=msg||saveError||saveGuard||((recoveryMessage?recoveryMessage+' ':'')+'Last saved: '+(lastSaved?new Date(lastSaved).toLocaleString():'Not yet')+' · '+backupCount()+'/5 backups'+(checkpointPending?' · Recovery checkpoint updating…':''));const warning=document.getElementById('saveWarning');if(warning){warning.hidden=!(saveError||saveGuard);warning.textContent=saveError||saveGuard||''}const raw=document.getElementById('exportStoredSave');if(raw)raw.hidden=!(saveGuard||saveError)}
@@ -552,8 +563,8 @@ function showLaunchReceipt(){
 }
 function captureActiveJob(){const active=state.active||(typeof hqVisit!=='undefined'&&hqVisit&&hqPrevious?.active);if(!active||!state.grass?.length||typeof property==='undefined'||!property.id||!jobLayoutVisit)return null;const player=typeof hqVisit!=='undefined'&&hqVisit&&hqPrevious?.active?hqPrevious.player:state.player;return {contractId:property.id,layoutVisit:jobLayoutVisit,layout:{w:property.w,h:property.h,pay:property.pay,time:property.time,tags:property.tags,service:property.service||'mow',...(property.seed!==undefined?{seed:property.seed}:{}),...(typeof property.hill==='boolean'?{hill:property.hill}:{}),...(typeof property.fixedPrice==='boolean'?{fixedPrice:property.fixedPrice}:{})},tileCount:state.grass.length,cut:state.grass.filter(g=>g.cut).map(g=>g.index),time:Math.max(0,state.time),jobSeeds,player:{x:player.x,y:player.y,dir:player.dir}}}
 function snapshot(){const activeJob=captureActiveJob();return {schema:1,company:{money:state.money,speed:state.speedBought,wide:state.wideBought,...biz,crew,rewards,growth,tutorial,portfolio:contracts,welcomed,cosmetics,personal,ads,...(activeJob?{activeJob}:{}),...(adOffer&&!activeJob?{adOffer:{...adOffer}}:{}),...(offlineRemainder?{offlineRemainder}:{}),savedAt:Date.now()},equipment:eq,ui:settings,polish}}
-function writeSnapshot(v,explicit=false,background=false){savePhase='validation';if(!validImportSnapshot(v))throw Error('Invalid save data');if(!!v.company.ads?.qa!==adTestMode)throw Error('Wrong edition');savePhase='storage access';const current=localStorage.getItem(saveKey);if(!explicit){if(saveGuard)throw Error(saveGuard);if(readBlocked){if(current!==null||localStorage.getItem(checkpointKey)!==null||localStorage.getItem(backupKey)!==null||(!adTestMode&&localStorage.getItem('crossroads-save')!==null)){saveGuard='Storage became available with existing progress. Reopen the game before saving.';throw Error(saveGuard)}readBlocked=false}if(current!==observedPrimary){saveGuard='Another game tab changed this company. Reopen the game before saving.';throw Error(saveGuard)}}const data=JSON.stringify(v);savePhase='primary write';const stored=writePrimary(v,data,explicit);savePhase='primary verification';if(localStorage.getItem(saveKey)!==stored)throw Error('Save could not be verified');observedPrimary=stored;lastSaved=v.company.savedAt;savePhase='checkpoint';try{const format=checkpointCopy(data,explicit,background,stored);if(format!=='pending'){checkpointFormat=format;checkpointHealthy=true;checkpointFailureCode=''}}catch(e){checkpointHealthy=false;checkpointFailureCode=saveFailureReason(e);checkpointFormat='stale or missing'}if(explicit){saveGuard='';readBlocked=false}}
-function replaceSave(v){if(!validImportSnapshot(v))throw Error('Invalid save file or unsupported equipment levels (1–10)');if(!!v.company.ads?.qa!==adTestMode)throw Error('Test saves and regular saves cannot be mixed.');if(!storeBackup(snapshot()))throw Error('Not enough storage to protect current company. Export your progress first.');const next={...v,company:{...v.company,savedAt:Date.now()}};writeSnapshot(next,true);prestiging=true;location.reload()}
+function writeSnapshot(v,explicit=false,background=false){savePhase='validation';if(!validImportSnapshot(v))throw Error('Invalid save data');if(!!v.company.ads?.qa!==adTestMode)throw Error('Wrong edition');savePhase='storage access';const current=readStored(saveKey);if(!explicit){if(saveGuard)throw Error(saveGuard);if(readBlocked){if(current!==null||readStored(checkpointKey)!==null||readStored(backupKey)!==null||(!adTestMode&&readStored('crossroads-save')!==null)){saveGuard='Storage became available with existing progress. Reopen the game before saving.';throw Error(saveGuard)}readBlocked=false}if(current!==observedPrimary){saveGuard='Another game tab changed this company. Reopen the game before saving.';throw Error(saveGuard)}}const data=JSON.stringify(v);savePhase='primary write';const stored=writePrimary(v,data,explicit);savePhase='primary verification';if(readStored(saveKey)!==stored)throw Error('Save could not be verified');observedPrimary=stored;lastSaved=v.company.savedAt;savePhase='checkpoint';try{const format=checkpointCopy(data,explicit,background,stored);if(format!=='pending'){checkpointFormat=format;checkpointHealthy=true;checkpointFailureCode=''}}catch(e){checkpointHealthy=false;checkpointFailureCode=saveFailureReason(e);checkpointFormat='stale or missing'}if(explicit){saveGuard='';readBlocked=false}}
+function replaceSave(v){if(readBlocked)throw Error('Reopen the game to check existing progress before replacing it.');if(!validImportSnapshot(v))throw Error('Invalid save file or unsupported equipment levels (1–10)');if(!!v.company.ads?.qa!==adTestMode)throw Error('Test saves and regular saves cannot be mixed.');if(!storeBackup(snapshot()))throw Error('Not enough storage to protect current company. Export your progress first.');const next={...v,company:{...v.company,savedAt:Date.now()}};writeSnapshot(next,true);prestiging=true;location.reload()}
 
   const palettes=[['garden','Garden',0,'#dcebd3','#f8fbf4','#315b40',0x399d45],['ocean','Ocean',25,'#d9eaf3','#f4faff','#285d82',0x3498db],['sunset','Sunset',40,'#f5e1ce','#fff8ed','#925238',0xf07928],['lavender','Lavender',60,'#e9e0f4','#fbf7ff','#69488d',0x9d46cf],['midnight','Midnight',90,'#d4dce6','#eef2f8','#34445f',0x263238],['crimson','Crimson',45,'#f2d9d9','#fff5f5','#9d303c',0xb92339],['cream','Cream',35,'#eee5ce','#fffaf0','#806a3e',0xe8d6a8]];let cosmetics={seeds:0,owned:{ui:['garden'],mower:['garden']},ui:'garden',mower:'garden',...(save.cosmetics||{})};const defaults={name:'Cloverwick Landscaping Tycoon',skin:'warm',hair:'cap',uniform:'classic',hat:'none',vehicle:'factory',logo:'leaf',decor:'plain',outfit:'standard',festival:'none',prestigeOwned:[],owned:{}};let personal={...defaults,...(save.personal||{}),owned:{...(save.personal?.owned||{})}};
   // Replace only the previous default company name. Keep custom player names and save IDs.
